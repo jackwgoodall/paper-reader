@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paper reader</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reader">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfcfd,#0f1416);--card:light-dark(#ffffff,#182024);--ink:light-dark(#141a1d,#e6ecee);--soft:light-dark(#5d6b72,#98a7ad);--line:light-dark(#e3e9ec,#26333a);--ice:light-dark(#dff1f7,#0b2a36);--accent:#e0245e;--fs:18px;--mg:18px;--serif:"Source Serif 4",Georgia,serif;--sans:Inter,-apple-system,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) max(12px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+header h1{font-size:17px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{min-width:44px;height:44px;border:0;border-radius:12px;background:transparent;display:inline-grid;place-items:center;font-weight:600;font-size:15px;padding:0 10px}
+.ib:hover{background:var(--line)}
+.ib[hidden]{display:none}
+.act{color:var(--accent)}
+#bback{padding:0 4px;margin-left:-12px}
+#bar{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--accent);transition:width .2s}
+</style>
+<header>
+  <button class="ib" id="bback" hidden aria-label="Back to shelf"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <h1 id="htitle">Paper reader</h1>
+  <button class="ib" id="btoc" hidden>Contents</button>
+  <button class="ib" id="baa" hidden aria-label="Text settings">Aa</button>
+  <button class="ib act" id="bkeep" hidden>Keep</button>
+  <div id="bar"></div>
+</header>
+
+<style>
+#start{min-height:calc(100svh - 61px);display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));background:var(--ice)}
+#start .in{width:min(100%,520px);display:grid;gap:22px;text-align:center}
+#start h2{font:700 clamp(32px,8vw,46px)/1.05 var(--sans);margin:0;letter-spacing:-.02em}
+#start p{margin:0;color:var(--soft);font-size:17px}
+#drop{display:grid;gap:14px;justify-items:center;padding:26px 18px;border:2px dashed color-mix(in srgb,var(--ink) 25%,transparent);border-radius:24px;background:var(--card)}
+#drop.over{border-color:var(--accent)}
+#drop svg{width:min(260px,70vw);height:auto}
+.pick{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border-radius:999px;border:0;background:var(--accent);color:#fff;font-weight:600;font-size:17px}
+#intro{display:grid;gap:22px}
+#shelf{text-align:start}#shelf[hidden]{display:none}
+#shelf h2{font-size:30px}
+#start.has{place-items:start center}#start.has #drop svg,#start.has #intro{display:none}#start.has #drop{padding:18px}
+#books{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:20px 16px;margin-top:14px}
+.book{border:0;background:none;padding:0;text-align:start;display:grid;gap:7px;align-content:start;width:100%}
+.book .cov{display:block;aspect-ratio:3/4;width:100%;border-radius:4px 10px 10px 4px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.25),0 8px 20px rgb(0 0 0/.18)}
+.book .cov img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.book b{font-size:15px;line-height:1.25;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.book .pr{height:4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 16%,transparent);overflow:hidden}.book .pr i{display:block;height:100%;background:var(--accent)}
+.book small{font-size:13px;color:var(--soft)}
+.rm{display:none;margin-top:8px;width:100%;min-height:44px;border-radius:12px;border:1px solid var(--accent);background:var(--card);color:var(--accent);font-weight:600;font-size:14px}
+#books.ed .rm{display:block}
+#last{background:transparent;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);color:var(--ink)}
+#last[hidden]{display:none}
+.note{font-size:14px;color:var(--soft)}
+#fin{position:absolute;width:1px;height:1px;opacity:0}
+</style>
+<section id="start">
+  <div class="in">
+    <div id="shelf" hidden>
+      <div class="sh"><h2>Your shelf</h2><button class="ib" id="bedit" aria-pressed="false">Edit</button></div>
+      <div id="books"></div>
+    </div>
+    <div id="intro">
+    <h2>Read papers on your phone</h2>
+    <p>Open a PDF. Columns become one flowing column, and figures, tables and equations become images you can tap to zoom.</p>
+    </div>
+    <label id="drop">
+      <svg viewBox="0 0 260 150" aria-hidden="true">
+        <rect x="6" y="8" width="104" height="134" rx="6" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/>
+        <g fill="currentColor" fill-opacity=".3"><rect x="18" y="22" width="80" height="6" rx="3"/>
+        <rect x="18" y="38" width="36" height="4" rx="2"/><rect x="18" y="47" width="36" height="4" rx="2"/><rect x="18" y="56" width="36" height="4" rx="2"/><rect x="18" y="65" width="30" height="4" rx="2"/>
+        <rect x="62" y="38" width="36" height="4" rx="2"/><rect x="62" y="47" width="36" height="4" rx="2"/><rect x="18" y="104" width="36" height="4" rx="2"/><rect x="18" y="113" width="36" height="4" rx="2"/><rect x="18" y="122" width="28" height="4" rx="2"/><rect x="62" y="104" width="36" height="4" rx="2"/><rect x="62" y="113" width="36" height="4" rx="2"/></g>
+        <rect x="18" y="76" width="80" height="22" rx="3" fill="#e0245e" fill-opacity=".8"/>
+        <path d="M120 75h26m-8-8 8 8-8 8" fill="none" stroke="#e0245e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="160" y="4" width="76" height="142" rx="14" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="2.5"/>
+        <g fill="currentColor" fill-opacity=".3"><rect x="170" y="20" width="56" height="6" rx="3"/><rect x="170" y="34" width="56" height="4" rx="2"/><rect x="170" y="43" width="56" height="4" rx="2"/><rect x="170" y="52" width="40" height="4" rx="2"/>
+        <rect x="170" y="94" width="56" height="4" rx="2"/><rect x="170" y="103" width="56" height="4" rx="2"/><rect x="170" y="112" width="56" height="4" rx="2"/><rect x="170" y="121" width="34" height="4" rx="2"/></g>
+        <rect x="170" y="62" width="56" height="24" rx="3" fill="#e0245e" fill-opacity=".8"/>
+      </svg>
+      <span class="pick">Choose a PDF</span>
+      <span class="note">or drop one here</span>
+      <input id="fin" type="file" accept="application/pdf,.pdf">
+    </label>
+    <button class="pick" id="last" hidden>Reopen last paper</button>
+    <p class="note">Tap Keep while reading to put a book on your shelf. Everything stays on this device. Nothing is uploaded.</p>
+  </div>
+</section>
+
+<style>
+#busy{display:none;min-height:60svh;place-items:center;padding:24px;text-align:center}
+#busy.on{display:grid}
+#busy .t{font-size:20px;font-weight:600}
+#busy .s{color:var(--soft);margin-top:6px}
+#busy .track{width:min(320px,80vw);height:6px;border-radius:3px;background:var(--line);margin:18px auto 0;overflow:hidden}
+#busy .fill{height:100%;width:0;background:var(--accent);transition:width .15s}
+#err{display:none;margin:24px auto;max-width:560px;padding:16px 18px;border-radius:14px;background:color-mix(in srgb,var(--accent) 12%,var(--card));}
+#err.on{display:block}
+</style>
+<section id="busy"><div><div class="t" id="bt">Reading paper</div><div class="s" id="bs">Starting</div><div class="track"><div class="fill" id="bf"></div></div></div></section>
+<div id="err" role="alert"></div>
+
+<style>
+#reader{display:none;padding:18px max(var(--mg),env(safe-area-inset-right)) calc(80px + env(safe-area-inset-bottom)) max(var(--mg),env(safe-area-inset-left))}
+#reader.on{display:block}
+article{max-width:calc(40rem + (18px - var(--mg)) * 8);margin:0 auto;font:var(--fs)/1.6 var(--font,var(--serif));hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+article.sans{--font:var(--sans)}
+article h1{font:700 1.55em/1.15 var(--sans);letter-spacing:-.015em;margin:.4em 0 .5em}
+article h2{font:700 1.18em/1.25 var(--sans);margin:1.8em 0 .5em;scroll-margin-top:72px}
+article h3{font:600 1.02em/1.3 var(--sans);margin:1.5em 0 .4em;scroll-margin-top:72px}
+article p{margin:0 0 .9em}
+article h1,article h2,article h3,article h4,article .cap{hyphens:manual;-webkit-hyphens:manual}
+article .mnote{margin:0 0 1.1em;padding:2px 0 2px 12px;border-left:3px solid var(--line);color:var(--soft);font-family:var(--sans)}
+article .mnote p{font-size:.84em;line-height:1.5;margin:0}
+article img.im{display:inline-block;max-width:100%;margin:.15em 0}
+.wh{position:relative;display:inline-block;line-height:1}.wh::before{content:attr(data-h);position:absolute;left:0;right:0;top:-.3em;text-align:center;font-style:normal;transform:scaleX(1.5)}
+:root[data-theme=dark] article :is(img.im,.eq img){filter:invert(1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) article :is(img.im,.eq img){filter:invert(1)}}
+article img.im,article .eq img{mix-blend-mode:multiply}:root[data-theme=dark] article :is(img.im,.eq img){mix-blend-mode:screen}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) article :is(img.im,.eq img){mix-blend-mode:screen}}
+figure.eq{overflow-x:auto;-webkit-overflow-scrolling:touch}figure.eq .fb{width:max-content;min-width:100%}figure.eq img{max-width:none}
+article .nb{white-space:nowrap}
+article .panel{margin:1.6em -4px;padding:14px 16px 4px;border-radius:14px;background:var(--ice)}
+article .panel h4,article .side h4{font:600 1em/1.3 var(--sans);margin:.9em 0 .35em}article .panel h4:first-child{margin-top:0}
+article .panel p,article .side p{font-size:.93em}
+article .side{margin-top:2em;border-top:1px solid var(--line);color:var(--soft);font-family:var(--sans);overflow-wrap:anywhere}
+article .side summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+article .ref{font-size:.84em;margin:0 0 .6em;padding-left:1.2em;text-indent:-1.2em}
+article sup,article sub{font-size:.7em;line-height:0}
+article .au{font:600 .95em/1.4 var(--sans);margin:0 0 .5em}
+.meta{font:14px/1.4 var(--sans);color:var(--soft);margin-bottom:1.2em}
+figure{margin:1.4em -4px;padding:0}
+figure .fb{display:block;width:100%;padding:8px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:zoom-in}
+figure img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:6px}
+figure.eq .fb{padding:6px 8px;border-color:transparent;background:transparent}
+figure.eq{margin:1em -4px}
+figure.eq img{width:auto;max-width:100%;margin:0 auto}
+.cap{font:.86em/1.5 var(--sans);color:var(--soft);margin:-.6em 0 1.4em}
+.cap b:first-child{color:var(--ink)}
+.pg{font:12px var(--sans);color:var(--soft);text-align:center;margin:1.6em 0;display:flex;align-items:center;gap:10px}
+.pg[hidden]{display:none}
+.pg::before,.pg::after{content:"";flex:1;height:1px;background:var(--line)}
+</style>
+<section id="reader"><article id="art"></article></section>
+
+<style>
+.sheet{position:fixed;inset:auto 0 0 0;z-index:40;max-height:75svh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgb(0 0 0 / .25);padding:10px 18px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease}
+.sheet.on{transform:none}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sh{display:flex;align-items:center;justify-content:space-between}.sheet h3{margin:4px 0 6px;font-size:17px}.done{color:var(--accent)}
+.sheet a{display:block;padding:11px 4px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.sheet a.l3{padding-left:20px;font-size:15px;color:var(--soft)}
+.row{display:flex;gap:10px;align-items:center;margin:10px 0}
+.row span{flex:1;color:var(--soft)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-width:56px;height:44px;border:0;background:transparent;font-weight:600}
+.seg button:disabled{opacity:.3;cursor:default}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#scrim{position:fixed;inset:0;z-index:35;background:rgb(0 0 0 / .35);display:none}
+#scrim.on{display:block}
+</style>
+<style>
+#toast,#ret{position:fixed;left:50%;translate:-50% 0;bottom:calc(20px + env(safe-area-inset-bottom));z-index:30;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px;min-height:44px;padding:10px 20px;box-shadow:0 6px 24px rgb(0 0 0/.3);max-width:calc(100vw - 32px)}
+#toast{z-index:70;pointer-events:none;border-radius:18px;text-align:center;width:max-content}
+#toast[hidden],#ret[hidden]{display:none}
+#marks h4{margin:6px 0 0;font-size:14px;color:var(--soft);font-weight:600}
+.mk{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.mk button:first-child{flex:1;min-height:52px;border:0;background:none;text-align:start;padding:8px 4px}
+.mk small{display:block;color:var(--soft);font-size:13px}
+.mk .x{width:44px;height:44px;border:0;background:none;color:var(--soft);font-size:18px}
+#marks:not(:empty){margin-bottom:18px}
+</style>
+<button id="ret" hidden></button><div id="toast" role="status" hidden></div>
+<div id="scrim"></div>
+<div class="sheet" id="toc" role="dialog" aria-label="Contents"><div class="grab"></div><div class="sh"><h3>Contents</h3><button class="ib done">Done</button></div><div id="marks"></div><nav id="tocl"></nav></div>
+<div class="sheet" id="aa" role="dialog" aria-label="Text settings"><div class="grab"></div><div class="sh"><h3>Text</h3><button class="ib done">Done</button></div>
+  <div class="row"><span>Size</span><div class="seg"><button id="fsm" aria-label="Smaller text">A−</button><button id="fsp" aria-label="Larger text">A+</button></div></div>
+  <div class="row"><span>Margins</span><div class="seg"><button id="mgm" aria-label="Narrower margins">−</button><button id="mgp" aria-label="Wider margins">+</button></div></div>
+  <div class="row"><span>Font</span><div class="seg"><button id="fser" aria-pressed="true">Serif</button><button id="fsan" aria-pressed="false">Sans</button></div></div>
+  <div class="row"><span>Page breaks</span><div class="seg"><button id="pgon" aria-pressed="false">Show</button><button id="pgoff" aria-pressed="true">Hide</button></div></div>
+</div>
+
+<style>
+#zoom{position:fixed;inset:0;z-index:60;background:#0b0f11;display:none;flex-direction:column}
+#zoom.on{display:flex}
+#zoom .zb{display:flex;justify-content:flex-end;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;color:#fff}
+#zoom .zb button{min-width:44px;height:44px;border-radius:12px;border:0;background:rgb(255 255 255 / .12);color:#fff;font-size:18px;font-weight:600}
+#zs{flex:1;overflow:auto;touch-action:pan-x pan-y pinch-zoom;display:grid;place-items:center;padding:12px}
+#zs img{background:#fff;border-radius:6px;max-width:none;display:block}
+</style>
+<div id="zoom" role="dialog" aria-label="Zoomed image"><div class="zb"><button id="zm" aria-label="Zoom out">−</button><button id="zp" aria-label="Zoom in">+</button><button id="zx" aria-label="Close">✕</button></div><div id="zs"><img id="zi" alt=""></div></div>
+
+<script type="module">
+import * as pdfjsLib from "./vendor/pdf.min.mjs";
+pdfjsLib.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
+{
+const OPS = pdfjsLib.OPS, Util = pdfjsLib.Util;
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const med = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+const pct = (a, p) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
+
+/* ---------- place in the text ---------- */
+// A place is "this far down paragraph n", so it survives a change of text size, font or screen.
+let reading = false;
+const HEAD = () => document.querySelector("header").offsetHeight + 8;
+function here() {
+  if (!reading) return null;
+  const k = $("art").children, y = HEAD(); let a = 0, b = k.length - 1;
+  if (b < 0) return null;
+  while (a < b) { const m = (a + b + 1) >> 1; let j = m; while (j > a && !k[j].offsetHeight) j--; if (j > a && k[j].getBoundingClientRect().top <= y) a = m; else if (j === a) a = m; else b = m - 1; }
+  while (a > 0 && !k[a].offsetHeight) a--;
+  const r = k[a].getBoundingClientRect(); let n = 1;
+  for (let j = a; j >= 0; j--) if (k[j].className === "pg") { n = +k[j].textContent.slice(5); break; }
+  return { i: a, f: Math.min(1, Math.max(0, (y - r.top) / Math.max(1, r.height))), n, top: scrollY < 40 };
+}
+function goTo(p, smooth) {
+  if (p.top) return scrollTo(0, 0);
+  const e = $("art").children[p.i]; if (!e) return;
+  const r = e.getBoundingClientRect(); scrollTo({ top: r.top + scrollY + p.f * r.height - HEAD() + 1, behavior: smooth ? "smooth" : "instant" });
+}
+
+/* ---------- settings ---------- */
+const store = { get(k, d) { try { const v = localStorage.getItem("pr." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("pr." + k, JSON.stringify(v)); } catch {} } };
+const MG = [5, 11, 18, 27, 38, 52];
+let mg = Math.min(MG.length - 1, Math.max(0, store.get("mg", 2) | 0));
+let fs = store.get("fs", 18), sans = store.get("sans", false), showPg = store.get("pg", false);
+function applySettings() { const at = here(); setStyle(); if (at) goTo(at); }
+function setStyle() {
+  document.documentElement.style.setProperty("--fs", fs + "px");
+  document.documentElement.style.setProperty("--mg", MG[mg] + "px"); $("mgm").disabled = mg === 0; $("mgp").disabled = mg === MG.length - 1;
+  $("art").classList.toggle("sans", sans);
+  $("fser").setAttribute("aria-pressed", !sans); $("fsan").setAttribute("aria-pressed", sans);
+  $("pgon").setAttribute("aria-pressed", showPg); $("pgoff").setAttribute("aria-pressed", !showPg);
+  document.querySelectorAll(".pg").forEach(e => e.hidden = !showPg);
+}
+setStyle();
+$("fsm").onclick = () => { fs = Math.max(14, fs - 1); store.set("fs", fs); applySettings(); };
+$("fsp").onclick = () => { fs = Math.min(28, fs + 1); store.set("fs", fs); applySettings(); };
+$("mgm").onclick = () => { mg = Math.max(0, mg - 1); store.set("mg", mg); applySettings(); };
+$("mgp").onclick = () => { mg = Math.min(MG.length - 1, mg + 1); store.set("mg", mg); applySettings(); };
+$("fser").onclick = () => { sans = false; store.set("sans", sans); applySettings(); };
+$("fsan").onclick = () => { sans = true; store.set("sans", sans); applySettings(); };
+$("pgon").onclick = () => { showPg = true; store.set("pg", showPg); applySettings(); };
+$("pgoff").onclick = () => { showPg = false; store.set("pg", showPg); applySettings(); };
+
+/* ---------- sheets & zoom ---------- */
+function sheet(id) { for (const s of ["toc", "aa"]) $(s).classList.toggle("on", s === id); $("scrim").classList.toggle("on", !!id); }
+document.querySelectorAll(".done").forEach(b => b.onclick = () => sheet(null));
+$("btoc").onclick = () => sheet("toc"); $("baa").onclick = () => sheet("aa"); $("scrim").onclick = () => sheet(null);
+$("tocl").onclick = e => { const a = e.target.closest("a"); if (!a) return; e.preventDefault(); sheet(null); const t = document.getElementById(a.dataset.t); if (t) jump(() => t.scrollIntoView()); };
+// after a jump, offer the way back to where you were
+let retAt = null, retT;
+function jump(go) { retAt = here(); go(); if (!retAt) return; const r = $("ret"); r.textContent = "Back to page " + retAt.n; r.hidden = false; clearTimeout(retT); retT = setTimeout(() => r.hidden = true, 20000); }
+$("ret").onclick = () => { $("ret").hidden = true; if (retAt) goTo(retAt); };
+let toastT; function toast(t) { $("toast").textContent = t; $("toast").hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $("toast").hidden = true, 2600); }
+let zf = 1;
+function zset(f) { zf = Math.min(6, Math.max(0.5, f)); const im = $("zi"); im.style.width = (im.naturalWidth / devicePixelRatio * zf) + "px"; }
+function zopen(src) { const im = $("zi"); im.onload = () => { const fit = Math.min(1, (innerWidth - 24) / (im.naturalWidth / devicePixelRatio)); zset(Math.max(fit, Math.min(1.5, fit * 1.8))); }; im.src = src; $("zoom").classList.add("on"); }
+$("zx").onclick = () => $("zoom").classList.remove("on");
+$("zp").onclick = () => zset(zf * 1.4); $("zm").onclick = () => zset(zf / 1.4);
+$("zi").ondblclick = () => zset(zf < 1.5 ? zf * 2 : zf / 2);
+$("art").addEventListener("click", e => { const b = e.target.closest(".fb"); if (b && b.querySelector("img").src.startsWith("blob:")) zopen(b.querySelector("img").src); });
+addEventListener("keydown", e => { if (e.key === "Escape") { $("zoom").classList.remove("on"); sheet(null); } });
+
+/* ---------- storage: the shelf, and the last quick paper ---------- */
+// "f" holds the last quick paper. "books" holds small records for the shelf, "data" the PDF and its laid-out text.
+let dbp = null;
+function idb() {
+  return dbp ||= new Promise((res, rej) => {
+    try {
+      const r = indexedDB.open("paper-reader", 2);
+      r.onupgradeneeded = () => { for (const n of ["f", "books", "data"]) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
+      r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbp = null; }; r.result.onclose = () => dbp = null; res(r.result); }; r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error("Close other tabs of this reader first."));
+    } catch (e) { rej(e); }
+  }).catch(e => { dbp = null; throw e; });
+}
+async function db(names, mode, fn) { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction(names, mode); let q; t.oncomplete = () => res(q?.result); t.onerror = t.onabort = () => rej(t.error || new Error("Storage failed")); q = fn(n => t.objectStore(n)); }); }
+const saveLast = (name, buf) => db("f", "readwrite", o => o("f").put({ name, buf, t: Date.now() }, "last")).catch(() => {});
+const loadLast = () => db("f", "readonly", o => o("f").get("last")).catch(() => null);
+const allBooks = () => db("books", "readonly", o => o("books").getAll()).then(b => b.sort((x, y) => y.t - x.t)).catch(() => []);
+const putBook = b => db("books", "readwrite", o => o("books").put(b, b.id));
+async function idOf(buf) { try { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join(""); } catch { let h = 7; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 97) h = (h * 31 + u[i]) >>> 0; return u.length + "-" + h; } }
+
+let book = null, open = null; // book: the shelf record being read. open: whatever is being read
+async function drawShelf() {
+  const bs = await allBooks(); $("shelf").hidden = !bs.length; $("start").classList.toggle("has", !!bs.length);
+  if (!bs.length) { $("books").classList.remove("ed"); $("bedit").textContent = "Edit"; }
+  $("books").innerHTML = bs.map(b => { const n = b.at && !b.at.top ? b.at.n : 1, pc = b.pc || 0; return `<div><button class="book" data-id="${esc(b.id)}"><span class="cov">${b.cover ? `<img src="${esc(b.cover)}" alt="">` : ""}</span><b>${esc(b.title)}</b><span class="pr"><i style="width:${pc}%"></i></span><small>${pc >= 99 ? "Finished" : `Page ${n} of ${b.N}`}</small></button><button class="rm" data-rm="${esc(b.id)}">Remove</button></div>`; }).join("");
+  const l = await loadLast(); $("last").hidden = !l;
+  if (l) { $("last").textContent = "Reopen " + (l.name.length > 34 ? l.name.slice(0, 32) + "\u2026" : l.name); $("last").onclick = async () => { const x = await loadLast(); if (x) openBuf(x.buf, x.name, false); }; }
+}
+$("bedit").onclick = () => { const on = $("books").classList.toggle("ed"); $("bedit").textContent = on ? "Done" : "Edit"; $("bedit").setAttribute("aria-pressed", on); };
+$("books").onclick = async e => {
+  const r = e.target.closest(".rm");
+  if (r) {
+    if (!r.dataset.sure) { r.dataset.sure = 1; r.textContent = "Tap again to remove"; setTimeout(() => { delete r.dataset.sure; r.textContent = "Remove"; }, 3500); return; }
+    try { await db(["books", "data"], "readwrite", o => { o("data").delete(r.dataset.rm); return o("books").delete(r.dataset.rm); }); toast("Removed from your shelf"); } catch { toast("That could not be removed"); }
+    return drawShelf();
+  }
+  const b = e.target.closest(".book"); if (b && !$("books").classList.contains("ed")) openBook(b.dataset.id);
+};
+
+// Keep: store the PDF with its laid-out text, so it reopens without being read again
+$("bkeep").onclick = async () => {
+  if (book) return addMark();
+  if (!open || open.busy) return; const o = open; o.busy = true; $("bkeep").textContent = "Saving";
+  try {
+    navigator.storage?.persist?.().catch(() => {});
+    const page = await curDoc.getPage(1), v0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: 360 / v0.width }), c = document.createElement("canvas");
+    c.width = vp.width; c.height = vp.height; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: x, viewport: vp }).promise;
+    const at = here(), b = { id: o.id, name: o.name, title: $("htitle").textContent, N: o.N, cover: c.toDataURL("image/jpeg", 0.8), at, pc: pcNow(), marks: [], t: Date.now() };
+    await db(["books", "data"], "readwrite", s => { s("data").put({ buf: o.buf, lay: o.lay, v: LAYOUT }, b.id); return s("books").put(b, b.id); });
+    db("f", "readwrite", s => s("f").delete("last")).catch(() => {});
+    if (open !== o) return; book = b; store.set("cur", b.id); toast("Kept on your shelf"); drawMarks();
+  } catch (e) { console.error(e); toast(/quota/i.test(e?.name + e?.message) ? "There isn't enough space on this device to keep it" : "This device wouldn't save it, so it's open for now only"); }
+  finally { o.busy = false; if (open === o) head(); }
+};
+const pcNow = () => { const m = document.documentElement.scrollHeight - innerHeight; return m > 0 ? Math.min(100, Math.round(scrollY / m * 100)) : 0; };
+function head() { $("bkeep").textContent = book ? "Mark" : "Keep"; $("bkeep").setAttribute("aria-label", book ? "Bookmark this place" : "Keep on your shelf"); }
+
+async function addMark() {
+  const at = here(); if (!at) return; const k = $("art").children; let h = "", e = k[at.i];
+  for (let j = at.i; j >= 0 && !h; j--) if (/^H[1-4]$/.test(k[j].tagName)) h = k[j].textContent;
+  const t = (e.textContent || "").trim(), a = Math.floor(at.f * t.length), sn = t.slice(a ? t.indexOf(" ", a) + 1 : 0).slice(0, 70) || h || "Figure";
+  book.marks = [...(book.marks || []), { ...at, h: h.slice(0, 60), sn }].sort((x, y) => x.i - y.i || x.f - y.f);
+  drawMarks(); try { await putBook(book); toast("Bookmarked page " + at.n + ". Find it under Contents"); } catch { toast("The bookmark could not be saved"); }
+}
+function drawMarks() {
+  const m = book?.marks || [];
+  $("marks").innerHTML = m.length ? "<h4>Bookmarks</h4>" + m.map((x, i) => `<div class="mk"><button data-go="${i}">${esc(x.sn)}<small>Page ${x.n}${x.h ? " \u00b7 " + esc(x.h) : ""}</small></button><button class="x" data-del="${i}" aria-label="Delete bookmark on page ${x.n}">\u2715</button></div>`).join("") : "";
+}
+$("marks").onclick = e => { const b = e.target.closest("button"); if (!b || !book) return; if (b.dataset.go) { sheet(null); const m = book.marks[b.dataset.go]; jump(() => goTo(m)); } else { book.marks.splice(+b.dataset.del, 1); drawMarks(); putBook(book).catch(() => {}); } };
+
+// remember the place, a moment after scrolling stops and whenever the app is put away
+let st;
+function savePlace() {
+  clearTimeout(st); if (!reading || !open || open.restoring) return; const at = here(); if (!at) return;
+  if (book) { book.at = at; book.pc = pcNow(); book.t = Date.now(); store.set("at." + book.id, { at, pc: book.pc, t: book.t }); putBook(book).catch(() => {}); }
+  else store.set("at.quick", { id: open.id, at });
+}
+addEventListener("scroll", () => { if (!reading) return; clearTimeout(st); st = setTimeout(savePlace, 400); }, { passive: true });
+addEventListener("pagehide", savePlace); document.addEventListener("visibilitychange", () => { if (document.hidden) savePlace(); });
+function restore(at) { // fonts can change line breaks after the first draw, so settle again once they are in, unless the reader has moved
+  const o = open; if (!at) { scrollTo(0, 0); return; }
+  o.restoring = true; goTo(at); const y = scrollY;
+  requestAnimationFrame(() => { goTo(at); const y2 = scrollY; o.restoring = false; Promise.race([document.fonts?.ready, new Promise(r => setTimeout(r, 4000))]).then(() => { if (open === o && Math.abs(scrollY - y2) < 4) goTo(at); }); });
+}
+function toShelf() { savePlace(); sheet(null); reading = false; open = book = null; store.set("cur", null); $("ret").hidden = true; view("start"); $("htitle").textContent = "Paper reader"; $("bar").style.width = "0"; scrollTo(0, 0); drawShelf(); }
+$("bback").onclick = toShelf;
+
+/* ---------- file input ---------- */
+$("fin").onchange = e => { const f = e.target.files[0]; if (f) readFile(f); e.target.value = ""; };
+const drop = $("drop");
+for (const ev of ["dragenter", "dragover"]) drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); });
+for (const ev of ["dragleave", "drop"]) drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); });
+drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) readFile(f); });
+async function readFile(f) { const buf = await f.arrayBuffer(); openBuf(buf, f.name, true); }
+
+function view(which) { $("start").style.display = which === "start" ? "" : "none"; $("busy").classList.toggle("on", which === "busy"); $("reader").classList.toggle("on", which === "reader"); for (const b of ["btoc", "baa", "bkeep", "bback"]) $(b).hidden = which !== "reader"; }
+function prog(f, s) { $("bf").style.width = (f * 100).toFixed(1) + "%"; $("bar").style.width = f < 1 ? (f * 100).toFixed(1) + "%" : "0"; if (s) $("bs").textContent = s; }
+
+/* ---------- font classification ---------- */
+const RX_BOLD = /cmssbx|bold|black|heavy|semibold|demi|cmbx|cmb\d|-b$|\.b$|bd$|-bd|,bold|ptmb|phvb|-sb$/i;
+const RX_ITAL = /cmssi|italic|oblique|-it$|-it\b|cmti|cmsl|ital|-i$|ptmri|-ti$|mi$/i;
+const RX_MATH = /cmmi|cmsy|cmex|msbm|msam|eufm|eusm|rsfs|math|symbol|stix|mtmi|mtsy|mtex|euclid|lmmi|lmsy|rtxmi|txsy|txex|pxsy|pxex|txmi|cambria.?math|mathematicalpi|advp|cmr(5|6|7)\b/i;
+
+/* ---------- graphics boxes from operator list ---------- */
+function graphicsBoxes(opl, vp) {
+  let ctm = [1, 0, 0, 1, 0, 0], fill = [0, 0, 0], stroke = [0, 0, 0];
+  const stack = [], boxes = []; let path = null;
+  const toVp = (x, y) => { const p = Util.applyTransform([x, y], ctm); return vp.convertToViewportPoint(p[0], p[1]); };
+  const bboxOf = pts => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [x, y] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { x0, y0, x1, y1 }; };
+  const white = c => c && c[0] >= 245 && c[1] >= 245 && c[2] >= 245;
+  const fa = opl.fnArray, aa = opl.argsArray;
+  for (let i = 0; i < fa.length; i++) {
+    const fn = fa[i], a = aa[i];
+    switch (fn) {
+      case OPS.save: stack.push([ctm, fill, stroke]); break;
+      case OPS.restore: if (stack.length) [ctm, fill, stroke] = stack.pop(); break;
+      case OPS.transform: ctm = Util.transform(ctm, a); break;
+      case OPS.paintFormXObjectBegin: stack.push([ctm, fill, stroke]); if (a && a[0]) ctm = Util.transform(ctm, a[0]); break;
+      case OPS.paintFormXObjectEnd: if (stack.length) [ctm, fill, stroke] = stack.pop(); break;
+      case OPS.setFillRGBColor: fill = typeof a[0] === "string" ? hex(a[0]) : [a[0], a[1], a[2]]; break;
+      case OPS.setStrokeRGBColor: stroke = typeof a[0] === "string" ? hex(a[0]) : [a[0], a[1], a[2]]; break;
+      case OPS.constructPath: {
+        const ops = a[0], c = a[1], pts = []; let j = 0;
+        for (const o of ops) {
+          if (o === OPS.rectangle) { const x = c[j], y = c[j + 1], w = c[j + 2], h = c[j + 3]; pts.push(toVp(x, y), toVp(x + w, y + h), toVp(x + w, y), toVp(x, y + h)); j += 4; }
+          else if (o === OPS.moveTo || o === OPS.lineTo) { pts.push(toVp(c[j], c[j + 1])); j += 2; }
+          else if (o === OPS.curveTo) { pts.push(toVp(c[j], c[j + 1]), toVp(c[j + 2], c[j + 3]), toVp(c[j + 4], c[j + 5])); j += 6; }
+          else if (o === OPS.curveTo2 || o === OPS.curveTo3) { pts.push(toVp(c[j], c[j + 1]), toVp(c[j + 2], c[j + 3])); j += 4; }
+        }
+        path = pts.length ? bboxOf(pts) : null; break;
+      }
+      case OPS.stroke: case OPS.closeStroke:
+        if (path && !white(stroke)) boxes.push({ ...path, k: "s" }); path = null; break;
+      case OPS.fill: case OPS.eoFill:
+        if (path && !white(fill)) boxes.push({ ...path, k: "f" }); path = null; break;
+      case OPS.fillStroke: case OPS.eoFillStroke: case OPS.closeFillStroke: case OPS.closeEOFillStroke:
+        if (path && !(white(fill) && white(stroke))) boxes.push({ ...path, k: "f" }); path = null; break;
+      case OPS.endPath: path = null; break;
+      case OPS.paintImageXObject: case OPS.paintInlineImageXObject: case OPS.paintImageMaskXObject: case OPS.paintImageXObjectRepeat: case OPS.paintSolidColorImageMask: case OPS.paintInlineImageXObjectGroup: case OPS.paintImageMaskXObjectGroup:
+        boxes.push({ ...bboxOf([toVp(0, 0), toVp(1, 1), toVp(0, 1), toVp(1, 0)]), k: "i" }); break;
+    }
+  }
+  return boxes;
+}
+function hex(s) { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(s); return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [0, 0, 0]; }
+
+/* ---------- text lines ---------- */
+function pageItems(tc, vp, page) {
+  const out = [];
+  for (const it of tc.items) {
+    if (!it.str) continue;
+    let fname = "";
+    try { if (page.commonObjs.has(it.fontName)) fname = page.commonObjs.get(it.fontName).name || ""; } catch {}
+    const big = isBigFont(fname);
+    if (!big && !it.str.trim()) continue;
+    if (big && !it.str.replace(/ /g, "")) continue;
+    const t = Util.transform(vp.transform, it.transform);
+    const size = Math.hypot(t[2], t[3]);
+    if (size < 1) continue;
+    if (Math.abs(t[1]) > 0.05 * Math.abs(t[0]) || Math.abs(t[2]) > 0.05 * Math.abs(t[3]) || t[0] < 0) continue; // rotated text (margins, watermarks)
+    const sx = Math.hypot(t[0], t[1]) / size; // horizontal scale relative to size
+    let w = it.width; if (!w || !isFinite(w)) w = it.str.length * size * 0.5;
+    const fam = tc.styles[it.fontName]?.fontFamily || "";
+    out.push({ s: it.str.replace(/\u0338\s*=/g, "\u2260").replace(/\u0338(.)/g, "$1\u0338"), x0: t[4], x1: t[4] + w, base: t[5], size, fname, top: t[5] - 0.75 * size, bottom: t[5] + 0.22 * size,
+      b: RX_BOLD.test(fname), i: /cmmi|lmmi/i.test(fname) ? /[A-Za-z]/.test(it.str) : RX_ITAL.test(fname) && !RX_MATH.test(fname), m: RX_MATH.test(fname), mono: /mono|courier|cmtt/i.test(fname + fam) });
+    if (big) { const o = out.pop(), cs = [...o.s.replace(/ /g, "")], step = (o.x1 - o.x0) / cs.length; cs.forEach((c, i) => out.push(bigItem({ ...o, s: c, x0: o.x0 + i * step, x1: o.x0 + (i + 1) * step }))); }
+  }
+  // blanks at either end count towards the drawn width: take them off
+  for (const o of out) if (o.s.trim() === '√' && !o.root) { o.top = o.base; o.bottom = o.base + 0.96 * o.size; o.base += 0.75 * o.size; o.root = o.m = true; o.i = false; }
+  for (const o of out) { const a = /^ +/.exec(o.s), z = / +$/.exec(o.s); if (a) { o.x0 += 0.3 * o.size * a[0].length; o.s = o.s.trimStart(); } if (z) { o.x1 -= 0.3 * o.size * z[0].length; o.s = o.s.trimEnd(); }
+    o.s = o.s.replace(/([\u00b4\u0060\u00a8\u02c6\u02dc\u00af]) ?([A-Za-z\u0131\u0370-\u03ff])/g, (m, a, c) => ((c === "\u0131" ? "i" : c) + { "\u00b4": "\u0301", "`": "\u0300", "\u00a8": "\u0308", "\u02c6": "\u0302", "\u02dc": "\u0303", "\u00af": "\u0304" }[a]).normalize("NFC")); }
+  return out;
+}
+function clusterRows(items) {
+  items.sort((a, b) => a.base - b.base || a.x0 - b.x0);
+  const rows = []; let r = null;
+  for (const it of items) {
+    if (r && it.base - r.anchor <= 0.45 * Math.max(r.maxSize, it.size)) { r.items.push(it); if (it.size >= r.maxSize) { r.maxSize = it.size; r.anchor = Math.max(r.anchor, it.base); } }
+    else { r = { items: [it], anchor: it.base, maxSize: it.size }; rows.push(r); }
+  }
+  return rows;
+}
+function finishLine(l) {
+  // dominant size by characters
+  const bySize = new Map(); let n = 0, nb = 0, nm = 0, ni = 0;
+  for (const it of l.items) { const k = Math.round(it.size * 2) / 2, c = it.s.replace(/\s/g, "").length; bySize.set(k, (bySize.get(k) || 0) + c); n += c; if (it.b) nb += c; if (it.m) nm += c; if (it.i) ni += c; }
+  let best = 0, bc = -1; for (const [k, c] of bySize) if (c > bc || (c === bc && k > best)) { best = k; bc = c; }
+  l.size = best; l.chars = n; l.bold = n ? nb / n : 0; l.math = n ? nm / n : 0; l.ital = n ? ni / n : 0;
+  const main = l.items.filter(it => Math.abs(it.size - best) < 0.6);
+  l.base = med((main.length ? main : l.items).map(it => it.base));
+  l.top = l.base - 0.78 * l.size; l.bottom = l.base + 0.25 * l.size;
+  for (const it of l.items) { l.top = Math.min(l.top, it.obj || it.tall ? it.top : it.base - 0.78 * it.size); l.bottom = Math.max(l.bottom, it.obj || it.tall ? it.bottom : it.base + 0.25 * it.size); }
+  // runs with sup/sub
+  const runs = []; let prev = null;
+  for (const it of l.items) {
+    if (it.piece) continue;
+    let v = "";
+    if (!it.obj && it.size < 0.86 * l.size) {
+      const near = prev && !prev.obj && it.x0 - prev.x1 < 0.4 * l.size;
+      if (near && prev.v && Math.abs(prev.size - it.size) < 0.4 && Math.abs(prev.base - it.base) < 0.5) v = prev.v;
+      else if (near && prev.v && !prev.v.includes(" ") && prev.size > 1.2 * it.size) v = prev.v + (it.base < prev.base ? " sup" : " sub");
+      else if (it.base < l.base - 0.18 * l.size) v = "sup";
+      else if (it.base > l.base + 0.1 * l.size) v = "sub";
+    }
+    it.v = v;
+    const gap = prev ? it.x0 - prev.x1 : 0, sp = prev && gap > (v ? 0.3 * Math.min(it.size, prev.size) : 0.15 * it.size) && !/\s$/.test(prev.s) && !(v && gap < 0.45 * l.size);
+    if (it.obj) { if (sp) runs.push({ t: " ", b: false, i: false, v: "" }); it.obj.base = it.base; it.obj.em = l.size; runs.push({ t: "", v: "", obj: it.obj }); prev = it; continue; }
+    let s = it.s.replace(/[\uE000-\uF8FF\u0000-\u001f]/g, "");
+    if (!s) continue;
+    if (sp && !/^\s/.test(s)) runs.length && !it.hats ? s = " " + s : runs.push({ t: " ", b: false, i: false, v: "" });
+    if (it.hats && s.length === it.s.length) { let k = 0; for (const [a, b, c] of it.hats.sort((x, y) => x[0] - y[0])) { if (a < k) continue; if (a > k) runs.push({ t: s.slice(k, a), b: it.b, i: it.i, v }); runs.push({ t: s.slice(a, b), b: it.b, i: it.i, v, hat: c }); k = b; } if (k < s.length) runs.push({ t: s.slice(k), b: it.b, i: it.i, v }); }
+    else runs.push({ t: s, b: it.b, i: it.i, v });
+    prev = it;
+  }
+  for (let i = 0; i + 1 < runs.length; i++) if (/\u0338$/.test(runs[i].t)) { const n = runs[i + 1]; runs[i].t = runs[i].t.slice(0, -1); n.t = n.t.replace(/^\s*(.)/, (_, c) => c === "=" ? "\u2260" : c + "\u0338"); }
+  for (let i = 0; i + 1 < runs.length; i++) { const m = /([\u00b4\u0060\u00a8])$/.exec(runs[i].t), n = runs[i + 1]; if (m && /^[A-Za-z]/.test(n.t || "")) { runs[i].t = runs[i].t.slice(0, -1); n.t = (n.t[0] + { "\u00b4": "\u0301", "`": "\u0300", "\u00a8": "\u0308" }[m[1]]).normalize("NFC") + n.t.slice(1); } }
+  l.runs = runs;
+  l.text = runs.map(r => r.t).join("").replace(/\s+/g, " ").trim();
+}
+
+/* ---------- main processing ---------- */
+let urls = [], curDoc = null;
+const LAYOUT = 1; // raise this when the layout code improves, and kept books are laid out afresh on next opening
+function begin(name) {
+  reading = false; open = book = null; view("busy"); $("err").classList.remove("on"); $("ret").hidden = true; prog(0, "Opening"); $("bt").textContent = "Reading " + name;
+  for (const u of urls) URL.revokeObjectURL(u); urls = []; regions = [];
+  if (curDoc) { curDoc.destroy(); curDoc = null; }
+}
+const load = buf => pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)), isEvalSupported: false, useSystemFonts: true }).promise;
+function shown(at) { view("reader"); setStyle(); reading = true; head(); drawMarks(); restore(at); window.__done = true; }
+async function openBuf(buf, name, save) {
+  const id = await idOf(buf); if ((await allBooks()).some(b => b.id === id)) return openBook(id);
+  begin(name); if (save) saveLast(name, buf);
+  try { curDoc = await load(buf); }
+  catch (e) { fail(e?.name === "PasswordException" ? "This PDF is password-protected, so it can't be read here." : "This file could not be opened as a PDF. " + (e?.message || "")); return; }
+  try {
+    const lay = await layOut(curDoc, name); open = { id, name, buf, lay, N: curDoc.numPages };
+    store.set("cur", null); const q = store.get("at.quick", null); shown(q?.id === id ? q.at : null);
+  } catch (e) { console.error(e); fail("Something went wrong while reading this paper: " + (e?.message || e)); }
+}
+// What is saved for a kept book: the finished text, and where each picture sits in the PDF
+async function layOut(doc, name) {
+  const res = await analyse(doc); render(res, name, doc.numPages);
+  if (res.scanned) return null;
+  return { html: $("art").innerHTML, toc: $("tocl").innerHTML, title: $("htitle").textContent, regs: regions.map(r => [r.p.n, r.x0, r.y0, r.x1, r.y1, r.kind]), W: res.pages.map(p => p.W) };
+}
+async function openBook(id) {
+  let b, d; try { [b, d] = [await db("books", "readonly", o => o("books").get(id)), await db("data", "readonly", o => o("data").get(id))]; } catch {}
+  if (!b || !d) { store.set("cur", null); fail("That book is no longer stored on this device. Choose its PDF again to put it back."); return drawShelf(); }
+  begin(b.title); const late = store.get("at." + id, null); if (late && late.t > b.t) Object.assign(b, late);
+  try {
+    let lay = d.lay;
+    if (lay && d.v === LAYOUT) {
+      // text first; the PDF itself is only needed for pictures
+      const ps = new Map(), pdf = load(d.buf).then(doc => curDoc = doc);
+      regions = lay.regs.map(([n, x0, y0, x1, y1, kind], i) => { if (!ps.has(n)) ps.set(n, { n, W: lay.W[n - 1], regions: [], get: () => pdf.then(doc => doc.getPage(n)) }); const p = ps.get(n), r = { id: i, x0, y0, x1, y1, kind, p }; p.regions.push(r); return r; });
+      $("art").innerHTML = lay.html; $("tocl").innerHTML = lay.toc; $("htitle").textContent = lay.title; watchCrops($("art"));
+      pdf.catch(e => { console.error(e); toast("The pictures in this book could not be loaded"); });
+    } else {
+      curDoc = await load(d.buf); lay = await layOut(curDoc, b.name);
+      db("data", "readwrite", o => o("data").put({ buf: d.buf, lay, v: LAYOUT }, id)).catch(() => {});
+    }
+    open = { id, name: b.name, buf: null, lay: null, N: b.N }; book = b; b.t = Date.now(); store.set("cur", id); putBook(b).catch(() => {});
+    shown(b.at);
+  } catch (e) { console.error(e); fail("Something went wrong while opening this book: " + (e?.message || e)); }
+}
+function fail(msg) { reading = false; $("htitle").textContent = "Paper reader"; view("start"); drawShelf(); $("err").textContent = msg; $("err").classList.add("on"); }
+// go straight back into a book that was open when the app was closed
+{ const c = store.get("cur", null); drawShelf(); if (c) queueMicrotask(() => openBook(c)); }
+
+async function analyse(doc) {
+  const N = doc.numPages, pages = [];
+  for (let p = 1; p <= N; p++) {
+    prog((p - 1) / N * 0.55, `Reading text, page ${p} of ${N}`);
+    const page = await doc.getPage(p);
+    const vp = page.getViewport({ scale: 1 });
+    const opl = await page.getOperatorList();
+    const tc = await page.getTextContent();
+    const items = pageItems(tc, vp, page);
+    let boxes = graphicsBoxes(opl, vp).filter(b => isFinite(b.x0));
+    page.cleanup();
+    pages.push({ n: p, W: vp.width, H: vp.height, items, boxes, page });
+  }
+  const totalChars = pages.reduce((s, p) => s + p.items.reduce((t, it) => t + it.s.trim().length, 0), 0);
+  if (totalChars < 40 * N) return { scanned: true, pages };
+
+  // body size: mode by characters
+  const sz = new Map(); for (const p of pages) for (const it of p.items) { const k = Math.round(it.size * 2) / 2; sz.set(k, (sz.get(k) || 0) + it.s.length); }
+  let B = 10, bc = 0; for (const [k, c] of sz) if (c > bc) { B = k; bc = c; }
+
+  // line numbers in the margin (preprints): runs of increasing numbers lined up outside the text
+  for (const p of pages) {
+    const body = p.items.filter(it => Math.abs(it.size - B) < 0.25 * B && !/^\s*\d{1,4}\s*$/.test(it.s));
+    if (body.length < 10) continue;
+    const tx0 = pct(body.map(it => it.x0), 0.03), tx1 = pct(body.map(it => it.x1), 0.97);
+    const nums = p.items.filter(it => /^\s*\d{1,4}\s*$/.test(it.s) && (it.x1 <= tx0 + 1 || it.x0 >= tx1 - 1));
+    const drop = new Set();
+    for (const key of [it => Math.round(it.x1 / 4), it => Math.round(it.x0 / 4)]) {
+      const g = new Map(); for (const it of nums) { const k = key(it); if (!g.has(k)) g.set(k, []); g.get(k).push(it); }
+      for (const arr of g.values()) {
+        if (arr.length < 6) continue;
+        arr.sort((a, b) => a.base - b.base);
+        let inc = 0; for (let i = 1; i < arr.length; i++) { const d = +arr[i].s - +arr[i - 1].s; if (d >= 1 && d <= 5) inc++; }
+        const ds = arr.slice(1).map((it, i) => it.base - arr[i].base), md = med(ds), even = ds.filter(d => Math.abs(d - md) < 0.12 * md).length;
+        if (inc >= 0.7 * (arr.length - 1) && even >= 0.75 * ds.length) arr.forEach(it => drop.add(it));
+      }
+    }
+    if (drop.size) p.items = p.items.filter(it => !drop.has(it));
+  }
+
+  // running headers, footers and page numbers: the same words in the same place on many pages
+  const minRep = Math.max(2, Math.ceil(N * 0.25));
+  const edge = (e, p) => e.bottom < p.H * 0.11 || e.top > p.H * 0.91;
+  const keyOf = l => l.text.toLowerCase().replace(/\d+/g, "#").trim();
+  const cnt = new Map(), bcnt = new Map(), bkey = b => [b.x0, b.y0, b.x1, b.y1].map(v => Math.round(v / 3)).join();
+  for (const p of pages) {
+    p.edge = leafLinesByGap(p.items.filter(e => edge(e, p)));
+    for (const k of new Set(p.edge.map(keyOf))) cnt.set(k, (cnt.get(k) || 0) + 1);
+    for (const k of new Set(p.boxes.map(bkey))) bcnt.set(k, (bcnt.get(k) || 0) + 1);
+  }
+  // running heads that change with each section still carry the page number: find the usual offset
+  const off = new Map();
+  for (const p of pages) for (const d of new Set(p.edge.filter(l => /^\d{1,4}$/.test(l.text)).map(l => l.text - p.n))) off.set(d, (off.get(d) || 0) + 1);
+  const [offBest, offN] = [...off].sort((a, b) => b[1] - a[1])[0] || [0, 0];
+  for (const p of pages) {
+    p.ruled = ruledPanels(p, B);
+    const drop = new Set();
+    if (offN >= 3 && offN >= 0.3 * N) for (const l of p.edge) if (/^\d{1,4}$/.test(l.text) && l.text - p.n === offBest) p.edge.filter(o => Math.abs(o.base - l.base) < 3).forEach(o => o.items.forEach(i => drop.add(i)));
+    for (const l of p.edge) {
+      const k = keyOf(l);
+      if ((N > 1 && cnt.get(k) >= minRep) || /^(page\s*)?#(\s*(of|\/)\s*#)?$/.test(k) || /downloaded (from|for|by)|for personal use only|all rights reserved/i.test(k)) l.items.forEach(i => drop.add(i));
+    }
+    p.items = p.items.filter(i => !drop.has(i));
+    p.boxes = p.boxes.filter(b => b.used || !(N > 2 && bcnt.get(bkey(b)) >= minRep && (b.y1 < p.H * 0.12 || b.y0 > p.H * 0.9)) && b.y1 > p.H * 0.04 && b.y0 < p.H * 0.96 && !(b.x1 - b.x0 > p.W * 0.95 && b.y1 - b.y0 > p.H * 0.95));
+  }
+
+  // words as they appear inside lines, used to decide which line-end hyphens are real
+  vocab = new Set(); prefixes = new Set();
+  for (const p of pages) for (const l of leafLinesByGap(p.items)) {
+    const ws = l.text.toLowerCase().match(/[a-z\u00c0-\u024f]+(?:-[a-z\u00c0-\u024f0-9]+)*-?/g) || [];
+    ws.forEach((w, i) => { if (w.endsWith("-") || i === 0 || i === ws.length - 1) return; vocab.add(w); if (w.includes("-")) { const a = w.split("-"); a.slice(0, -1).forEach(x => prefixes.add(x)); a.forEach(x => x.length > 3 && vocab.add(x)); } });
+  }
+
+  // columns: first pass learns where this paper's gaps are, second pass uses them for short stretches too
+  prog(0.58, "Finding columns");
+  // printed contents lists: the Contents button does this job
+  for (const p of pages) { const ls = leafLinesByGap(p.items); if (ls.filter(l => /(\s?\.){6,}/.test(l.text)).length >= 5) { p.items = []; p.boxes = []; p.ruled = []; } }
+  const base = [];
+  for (const p of pages) { const m = new Map(); for (const r of clusterRows(p.items.filter(i => Math.abs(i.size - B) < 0.1 * B))) base.push([p.n, r.anchor]); }
+  { const d = []; for (let i = 1; i < base.length; i++) if (base[i][0] === base[i - 1][0]) { const g = base[i][1] - base[i - 1][1]; if (g > 0.95 * B && g < 3 * B) d.push(g); } var LS = med(d) || 1.2 * B; }
+  for (const p of pages) { mathObjects(p, B); tallGroups(p, B); p.found = []; const q = p.ruled; segment(p.items.filter(e => !q.some(r => within(e, r))), B, [], p.found); }
+  const margins = findMargins(pages, B); minSide = margins.length && N > 40 ? 8 : 2;
+  const isM = x => margins.some(m => Math.abs(m.x - x) < 10);
+  const seen = new Map(); for (const p of pages) for (const x of new Set(p.found.map(x => Math.round(x / 4)))) seen.set(x, (seen.get(x) || 0) + 1);
+  const all = pages.flatMap(p => p.found).filter(x => { const k = Math.round(x / 4); return (seen.get(k) || 0) + (seen.get(k - 1) || 0) + (seen.get(k + 1) || 0) >= 2; });
+  const uniq = [...new Set(all.map(x => Math.round(x)))];
+  for (const p of pages) {
+    const shared = p.found.filter(x => uniq.some(y => Math.abs(x - y) < 5));
+    p.known = (shared.length ? shared : p.found.length && N < 4 ? p.found : N < 40 ? uniq : []);
+    findRegions(p, B, [...p.known, ...margins.map(m => m.x)], margins);
+    takeNotes(p, margins, B); p.known = p.known.filter(x => !isM(x));
+  }
+
+  // reading order
+  prog(0.6, "Putting text in reading order");
+  const flow = [], side = [], leaves = [];
+  const notes = (p, ns) => ns.map(n => ({ kind: "note", n, p, y: n.y }));
+  const isMargin = (f, p) => f.lines.length && !f.regs.length && f.x1 - f.x0 < 0.2 * p.W && med(f.lines.map(l => l.size)) < 0.88 * B
+    && (Math.min(...f.lines.map(l => l.x0)) > 0.72 * p.W || Math.max(...f.lines.map(l => l.x1)) < 0.28 * p.W);
+  const pour = (els, p, target, ns = []) => {
+    const m = p.margin; ban = m && target === flow ? (m.side < 0 ? [-1e9, m.x + 2] : [m.x - 2, 1e9]) : null;
+    const segs = segment(els, B, p.known); ban = null;
+    for (const s of segs) {
+      const whole = makeLeaf(s, p, B); markCaps(whole.lines, B);
+      if (target === flow && isMargin(whole, p)) { if (p.n === 1) side.push({ f: whole, p }); else ns.push({ lines: whole.lines, y: whole.lines[0].top }); continue; }
+      // where a page has a margin column, stretches of full-width text get their own edges
+      let parts = [whole];
+      if (m && target === flow) {
+        parts = []; let c = null; const cls = e => m.side < 0 ? e.x0 < m.x - 2 : e.x1 > m.x + 2;
+        for (const e of [...whole.lines.map(l => ({ l, x0: l.x0, x1: l.x1, y: l.base })), ...whole.regs.map(r => ({ r, x0: r.x0, x1: r.x1, y: r.y0 }))].sort((a, b) => a.y - b.y)) {
+          const k = e.r ? c?.k ?? false : cls(e), h = !e.r && e.l.size >= 1.12 * B;
+          if (!c || c.k !== k || c.h !== h && !e.r) parts.push(c = { k, h, lines: [], regs: [], p });
+          e.r ? c.regs.push(e.r) : c.lines.push(e.l);
+        }
+        for (const f of parts) { const u = f.lines.filter(l => l.chars > 12), v = u.length >= 3 ? u : f.lines; f.x0 = v.length ? pct(v.map(l => l.x0), 0.15) : 0; f.x1 = v.length ? pct(v.map(l => l.x1), 0.88) : 0; if (!f.k && f.lines.length) { f.x0 = Math.min(f.x0, m.side < 0 ? p.bodyX0 ?? f.x0 : f.x0); f.x1 = Math.max(f.x1, p.bodyX1 ?? f.x1); } }
+      }
+      for (const f of parts) {
+        leafEquations(f, p, B, LS); leaves.push(f);
+        let c = null; for (const l of f.lines) { if (l.cap) c = l; else if (c && l.top - c.bottom < 0.8 * l.size && Math.abs(l.size - c.size) < 0.06 * c.size) { l.capCont = true; c = l; } else c = null; }
+        const seq = [...f.lines.map(l => ({ kind: "line", l, f, p, y: l.base })), ...f.regs.map(r => r.panel ? { kind: "panel", q: r.panel, p, y: r.y0 } : { kind: "img", r, p, y: r.kind === "equation" ? (r.y0 + r.y1) / 2 : r.y0 })];
+        seq.sort((a, b) => a.y - b.y); target.push(...seq);
+      }
+    }
+  };
+  if (margins.length) { // usual edges of the main text beside the margin column
+    for (const m of margins) { const ls = pages.filter(p => p.margin === m).flatMap(p => leafLines(p.items).filter(l => l.chars > 30 && (m.side < 0 ? l.x0 > m.x : l.x1 < m.x))); m.b0 = pct(ls.map(l => l.x0), 0.2); m.b1 = pct(ls.map(l => l.x1), 0.8); }
+    for (const p of pages) if (!p.margin && margins.length === 1) p.margin = margins[0];
+    for (const p of pages) if (p.margin) { p.bodyX0 = p.margin.b0; p.bodyX1 = p.margin.b1; }
+  }
+  for (const p of pages) {
+    flow.push({ kind: "page", n: p.n });
+    const asEl = r => ({ reg: r, x0: r.x0, x1: r.x1, top: r.y0, bottom: r.y1 });
+    for (const q of p.panels) { q.flow = []; const rs = p.regions.filter(r => r.y0 > q.y0 && r.y1 < q.y1 && r.x0 > q.x0 - 4 && r.x1 < q.x1 + 4); p.inPanel = [...(p.inPanel || []), ...rs]; pour([...q.items, ...rs.map(asEl)], p, q.flow); }
+    const at = flow.length, ns = p.notes || [], regs = p.regions.filter(r => r.kind !== "equation" && !p.inPanel?.includes(r));
+    pour([...p.items, ...regs.map(asEl), ...p.panels.map(q => asEl({ ...q, panel: q }))], p, flow, ns);
+    // each note goes beside the text it sat next to; a caption goes with its picture
+    for (const n of [...ns].sort((a, b) => b.y - a.y)) {
+      const cap = n.cap && !n.reg && flow.findIndex((e, i) => i >= at && e.kind === "img" && !e.taken && e.r.kind !== "equation" && n.y > e.r.y0 - 3 * B && n.y < e.r.y1 + 3 * B);
+      if (cap > 0) { flow[cap].taken = true; flow[cap].r.capped = true; flow.splice(cap + 1, 0, { kind: "note", n, p }); continue; }
+      let i = at; while (i < flow.length && !(flow[i].y > n.y + 0.5 * B)) i++;
+      flow.splice(i, 0, { kind: "note", n, p });
+    }
+  }
+
+  regions = [];
+  for (const p of pages) {
+    for (const r of p.panels.flatMap(q => q.items).concat(p.items).filter(i => i.obj).map(i => i.obj).concat((p.notes || []).flatMap(n => [...(n.reg ? [n.reg] : []), ...n.lines.flatMap(l => l.items.filter(i => i.obj).map(i => i.obj))]))) if (!p.regions.includes(r)) p.regions.push(r);
+    for (const r of p.regions) { r.id = regions.length; r.p = p; regions.push(r); }
+  }
+  prog(1, "Done");
+  const blocks = buildBlocks(flow, B, LS, pages);
+  const sideFlow = side.flatMap(({ f, p }) => f.lines.map(l => ({ kind: "line", l, f, p })));
+  return { pages, flow: blocks, side: buildBlocks(sideFlow, B, LS, pages, true) };
+}
+
+/* ---------- maths ---------- */
+// TeX keeps big brackets, sums and hats in a symbol font with no letters attached, hung from their top edge.
+const BIG = {}; // code -> [character, height in ems]
+"()[]\u230a\u230b\u2308\u2309{}\u27e8\u27e9|\u2016/\\".split("").forEach((c, i) => BIG[i] = [c, 1.2]);
+"()()[]\u230a\u230b\u2308\u2309{}\u27e8\u27e9/\\".split("").forEach((c, i) => BIG[16 + i] = [c, i < 2 ? 1.8 : 2.4]);
+"()[]\u230a\u230b\u2308\u2309{}\u27e8\u27e9/\\/\\".split("").forEach((c, i) => BIG[32 + i] = [c, i < 14 ? 3 : 1.8]);
+Object.assign(BIG, { 0x50: ["\u2211", 1], 0x51: ["\u220f", 1], 0x52: ["\u222b", 1.11], 0x53: ["\u22c3", 1], 0x54: ["\u22c2", 1], 0x58: ["\u2211", 1.4], 0x59: ["\u220f", 1.4], 0x5a: ["\u222b", 2.22], 0x5b: ["\u22c3", 1.4], 0x5c: ["\u22c2", 1.4],
+  0x68: ["[", 1.8], 0x69: ["]", 1.8], 0x6e: ["{", 1.8], 0x6f: ["}", 1.8], 0x70: ["\u221a", 1.2], 0x71: ["\u221a", 1.8], 0x72: ["\u221a", 2.4], 0x73: ["\u221a", 3] });
+const isBigFont = f => /cmex|lmex|txex|pxex|rsfsex/i.test(f);
+function bigItem(it) {
+  const c = it.s.replace(/ /g, ""), k = c.charCodeAt(0);
+  if (k >= 0x62 && k <= 0x67) { it.hat = k < 0x65 ? "\u02c6" : "\u02dc"; it.s = ""; return it; }
+  const g = BIG[k];
+  if (!g || c.length > 1) { it.piece = true; it.s = ""; it.top = it.base; it.bottom = it.base + 0.6 * it.size * Math.max(1, c.length); return it; }
+  it.top = it.base; it.bottom = it.base + g[1] * it.size; it.base += (g[1] / 2 + 0.25) * it.size;
+  it.s = g[0]; it.op = k >= 0x50 && k <= 0x5c; it.root = g[0] === "\u221a"; it.tall = g[1] > 1.3; it.m = true; it.i = false; return it;
+}
+function mathObjects(p, B) {
+  // hats: mark the word or letter that sits underneath
+  const hats = p.items.filter(i => i.hat); p.items = p.items.filter(i => !i.hat);
+  for (const h of hats) {
+    const cx = (h.x0 + h.x1) / 2, o = p.items.filter(i => i.s.trim() && i.x0 < cx && i.x1 > cx && i.base > h.base - 2 && i.base < h.base + 1.1 * h.size).sort((a, b) => a.base - b.base)[0];
+    if (!o) continue;
+    const re = /[A-Za-z\u0370-\u03ff]+/g; let m, best = null;
+    while ((m = re.exec(o.s))) { const c = o.x0 + (m.index + m[0].length / 2) / o.s.length * (o.x1 - o.x0), d = Math.abs(c - cx); if (!best || d < best.d) best = { d, a: m.index, b: m.index + m[0].length }; }
+    if (best) (o.hats ||= []).push([best.a, best.b, h.hat]);
+  }
+  for (const a of p.items.filter(i => /^\s*[\u02c6\u02dc\u00af\u02d9\u00b4\u0060\u00a8]\s*$/.test(i.s))) { // plain accents drawn as separate marks
+    const cx = (a.x0 + a.x1) / 2, o = p.items.find(i => i !== a && i.s.trim() && i.x0 - 1 < cx && i.x1 + 1 > cx && Math.abs(i.base - a.base) < 0.6 * i.size);
+    if (o) { const j = Math.min(o.s.length, Math.max(1, Math.round((cx - o.x0) / (o.x1 - o.x0) * o.s.length + 0.4))); (o.hats ||= []).push([j - 1, j, a.s.trim()]); a.dead = true; }
+  }
+  p.items = p.items.filter(i => !i.dead);
+  const pack = (its, box, base) => {
+    const o = { obj: { ...box, kind: "inline" }, s: "", fname: "", m: true, size: B, base }; for (const i of its) grow(o.obj, i);
+    o.x0 = o.obj.x0; o.x1 = o.obj.x1; o.top = o.obj.y0; o.bottom = o.obj.y1; o.n = its.length;
+    p.items = p.items.filter(i => !its.includes(i)); p.items.push(o); return o;
+  };
+  // fractions: a short rule with something close above and below that is no wider than the rule
+  const bars = p.boxes.filter(b => b.k !== "i" && b.y1 - b.y0 < 1.3 && b.x1 - b.x0 > 3 && b.x1 - b.x0 < 0.62 * p.W).sort((a, b) => (a.x1 - a.x0) - (b.x1 - b.x0));
+  for (const b of bars) {
+    const y = (b.y0 + b.y1) / 2, inX = p.items.filter(i => i.x0 > b.x0 - 1.5 && i.x1 < b.x1 + 2.5);
+    if (b.x1 - b.x0 > 5 * B && p.boxes.some(o => o !== b && o.y1 - o.y0 < 2.5 && Math.abs(o.x0 - b.x0) < 1.5 && Math.abs(o.x1 - b.x1) < 1.5)) continue; // rules of a table
+    const side = (f, near) => { const s = inX.filter(f); if (!s.length) return null; const b0 = near(...s.map(i => i.base)); const g = s.filter(i => Math.abs(i.base - b0) < (i.obj ? 0.8 : 0.52) * B); return g.length ? g : null; };
+    const up = side(i => !i.root && i.base < y + 0.1 * B && i.base > y - (i.obj ? 2.2 : 1.5) * B, Math.max), dn = side(i => i.base > y + 0.3 * B && i.base < y + (i.obj ? 2.4 : 1.8) * B, Math.min);
+    if (!up || !dn) continue;
+    const w = Math.max(...up.map(i => i.x1), ...dn.map(i => i.x1)) - Math.min(...up.map(i => i.x0), ...dn.map(i => i.x0));
+    if (w < 0.6 * (b.x1 - b.x0) || (b.x1 - b.x0 > 12 * B && ![...up, ...dn].some(i => i.m))) continue;
+    b.used = true; pack([...up, ...dn], { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 }, y + 0.25 * B);
+  }
+  // sums and products with limits above or below them
+  for (const o of p.items.filter(i => i.op)) {
+    const lim = p.items.filter(i => i !== o && i.size < 0.85 * o.size && !i.obj && (i.x0 + i.x1) / 2 > o.x0 - 0.9 * B && (i.x0 + i.x1) / 2 < o.x1 + 0.9 * B
+      && ((i.base > o.bottom && i.base < o.bottom + 1.1 * B) || (i.base < o.top + 1 && i.base > o.top - 0.8 * B)));
+    for (let k = 0; k < lim.length; k++) for (const i of p.items) if (!lim.includes(i) && i !== o && i.size < 0.85 * o.size && !i.obj && Math.abs(i.base - lim[k].base) < 2.5 && Math.max(i.x0 - lim[k].x1, lim[k].x0 - i.x1) < 2) lim.push(i);
+    if (lim.length) { const q = pack([o, ...lim], { x0: o.x0, x1: o.x1, y0: o.top, y1: o.bottom }, o.base); q.tall = o.tall; }
+  }
+  // roots: everything under the bar
+  for (const o of p.items.filter(i => i.root)) {
+    const bar = p.boxes.find(b => b.y1 - b.y0 < 1.3 && Math.abs(b.x0 - o.x1) < 2 && Math.abs(b.y0 - o.top) < 2.5); if (!bar) continue; bar.used = true;
+    pack([o, ...p.items.filter(i => i !== o && i.x0 > bar.x0 - 1 && i.x1 < bar.x1 + 1.5 && i.base > o.top && i.base < o.bottom + 2)], { x0: o.x0, x1: bar.x1, y0: o.top, y1: o.bottom }, o.base);
+  }
+}
+
+// tall brackets with something stacked inside are kept as one picture
+function tallGroups(p, B) {
+  const pair = { "(": ")", "[": "]", "{": "}", "\u27e8": "\u27e9" };
+  for (const o of p.items.filter(i => i.tall && pair[i.s]).sort((a, b) => b.x0 - a.x0)) {
+    if (!p.items.includes(o)) continue;
+    const c = p.items.filter(i => i.tall && i.s === pair[o.s] && i.x0 > o.x0 && Math.abs(i.base - o.base) < 2 && Math.abs(i.top - o.top) < 3).sort((a, b) => a.x0 - b.x0)[0];
+    if (!c || c.x1 - o.x0 > 24 * B) continue;
+    const its = p.items.filter(i => i.x0 >= o.x0 - 0.1 && i.x1 <= c.x1 + 0.5 && i.base > o.top - 1 && i.base < o.bottom + 1);
+    if (!its.some(i => i.obj || (i.size > 0.85 * B && Math.abs(i.base - o.base) > 0.3 * B))) continue;
+    const q = { obj: { x0: o.x0, x1: c.x1, y0: o.top, y1: o.bottom, kind: "inline" }, s: "", fname: "", m: true, size: B, base: o.base };
+    for (const i of its) grow(q.obj, i.obj || i);
+    Object.assign(q, { x0: q.obj.x0, x1: q.obj.x1, top: q.obj.y0, bottom: q.obj.y1 });
+    p.items = p.items.filter(i => !its.includes(i)); p.items.push(q);
+  }
+}
+
+/* ---------- margin column of notes ---------- */
+function stripsAt(els, x, B) {
+  const half = 0.36 * B; let a = -1e9; const out = [];
+  for (const e of els.filter(e => e.x0 < x + half && e.x1 > x - half).sort((p, q) => p.top - q.top)) { if (e.top > a) out.push([a, e.top]); a = Math.max(a, e.bottom); }
+  out.push([a, 1e9]); return out;
+}
+function findMargins(pages, B) {
+  const votes = new Map();
+  for (const p of pages) for (const x of p.found) {
+    for (const sd of [-1, 1]) {
+      const nar = p.items.filter(i => sd < 0 ? i.x1 <= x : i.x0 >= x), wid = p.items.filter(i => sd < 0 ? i.x0 >= x : i.x1 <= x);
+      if (nar.length < 3 || wid.length < 8) continue;
+      const nw = pct(nar.map(i => i.x1), 0.95) - pct(nar.map(i => i.x0), 0.05), ls = leafLinesByGap(wid).map(l => l.x1 - l.x0), ww = pct(ls, 0.85);
+      if (ww < 1.6 * nw || nw > 0.36 * p.W) continue;
+      const k = sd * Math.round(x / 8); if (!votes.has(k)) votes.set(k, []); votes.get(k).push(x); break;
+    }
+  }
+  const out = [];
+  for (const [k, xs] of votes) if (xs.length >= Math.max(2, 0.12 * pages.length) && !out.some(o => Math.abs(o.x - med(xs)) < 14)) out.push({ x: med(xs), side: Math.sign(k), n: xs.length });
+  return out.sort((a, b) => b.n - a.n);
+}
+function takeNotes(p, margins, B) {
+  p.notes = [];
+  for (const m of margins) {
+    const all = [...p.items, ...p.regions.map(r => ({ x0: r.x0, x1: r.x1, top: r.y0, bottom: r.y1, reg: r }))];
+    const got = [];
+    for (const [a, b] of stripsAt(all, m.x, B)) {
+      const inn = all.filter(e => { const c = (e.top + e.bottom) / 2; return c > a && c < b; });
+      const nar = inn.filter(e => m.side < 0 ? e.x1 <= m.x : e.x0 >= m.x), wid = inn.filter(e => m.side < 0 ? e.x0 >= m.x : e.x1 <= m.x);
+      if (!nar.length || !wid.length || b - a < 2.4 * B) continue;
+      got.push(...nar.filter(e => e.reg || e.size < 1.12 * B));
+    }
+    if (!got.length) continue;
+    p.margin = m;
+    p.items = p.items.filter(i => !got.includes(i));
+    const regs = got.filter(e => e.reg).map(e => e.reg); p.regions = p.regions.filter(r => !regs.includes(r));
+    let cur = null;
+    for (const l of leafLines(got.filter(e => !e.reg))) {
+      const cap = CAP_RX.test(l.text);
+      if (cur && !cap && l.base - cur.last.base < 1.55 * l.size && !regs.some(r => r.y0 > cur.last.base - 2 && r.y1 < l.base + 2)) { cur.lines.push(l); cur.last = l; }
+      else { cur = { lines: [l], last: l, y: l.top, cap }; p.notes.push(cur); }
+    }
+    for (const r of regs) {
+      const c = p.notes.filter(n => n.cap && !n.reg).sort((a, b) => Math.abs(a.y - r.y0) - Math.abs(b.y - r.y0))[0];
+      if (c && Math.abs(c.y - r.y0) < 5 * B) c.reg = r; else p.notes.push({ lines: [], reg: r, y: r.y0 });
+    }
+  }
+}
+// boxed sections drawn as a rule above and a rule below, with a short centred title
+function ruledPanels(p, B) {
+  const rs = p.boxes.filter(b => b.k !== "i" && b.y1 - b.y0 < 2.5 && b.x1 - b.x0 > 0.55 * p.W).sort((a, b) => a.y0 - b.y0), out = [];
+  for (let i = 0; i + 1 < rs.length; i++) {
+    const a = rs[i], b = rs[i + 1];
+    if (Math.abs(a.x0 - b.x0) > 3 || Math.abs(a.x1 - b.x1) > 3 || b.y0 - a.y1 < 5 * B) continue;
+    const its = p.items.filter(e => e.base > a.y1 && e.base < b.y0 && e.x0 > a.x0 - 6 && e.x1 < a.x1 + 6), ls = leafLinesByGap(its);
+    if (ls.length < 4) continue;
+    const f = ls[0], c = (f.x0 + f.x1) / 2, mid = (a.x0 + a.x1) / 2;
+    if (Math.abs(c - mid) > 0.04 * p.W || f.x1 - f.x0 > 0.6 * (a.x1 - a.x0) || CAP_RX.test(f.text) || ls.some(l => l.base - f.base < 0.5 * B && l !== f)) continue;
+    out.push({ x0: a.x0, x1: a.x1, y0: a.y0, y1: b.y1, ruled: true }); a.used = b.used = true; i++;
+  }
+  return out;
+}
+
+/* ---------- layout: white gaps, columns, lines ---------- */
+// Items and picture regions are split at the tallest clear vertical white gap, again and again,
+// until each leftover piece ("leaf") is a single column. Leaves come out in reading order.
+let minSide = 2; // lines a column needs on its shorter side
+let ban = null; // stretch of the page where no column may be split (a margin already dealt with)
+function distinctRows(els, B) {
+  let n = 0, last = -1e9;
+  for (const e of [...els].sort((a, b) => a.bottom - b.bottom)) {
+    if (e.reg) { n += Math.max(1, Math.round((e.bottom - e.top) / (1.2 * B))); last = e.bottom; }
+    else if (e.bottom - last > 0.6 * B) { n++; last = e.bottom; }
+  }
+  return n;
+}
+function bestStrip(els, B, known) {
+  let X0 = Infinity, X1 = -Infinity;
+  for (const e of els) { X0 = Math.min(X0, e.x0); X1 = Math.max(X1, e.x1); }
+  const half = 0.36 * B, sorted = [...els].sort((a, b) => a.top - b.top);
+  let best = null;
+  for (let x = X0 + 4 * B; x <= X1 - 4 * B; x += 1.5) {
+    if (ban && x > ban[0] && x < ban[1]) continue;
+    const isKnown = known.some(k => Math.abs(k - x) < 4);
+    let a = -1e9; const strips = [];
+    for (const e of sorted) if (e.x0 < x + half && e.x1 > x - half) { if (e.top > a) strips.push([a, e.top]); a = Math.max(a, e.bottom); }
+    strips.push([a, 1e9]);
+    for (const [y0, y1] of strips) {
+      if (y1 - y0 < 1.8 * B) continue;
+      const inn = els.filter(e => { const c = (e.top + e.bottom) / 2; return c > y0 && c < y1; });
+      const L = inn.filter(e => e.x1 <= x), R = inn.filter(e => e.x0 >= x);
+      if (!L.length || !R.length) continue;
+      const nl = distinctRows(L, B), nr = distinctRows(R, B), mn = Math.min(nl, nr), mx = Math.max(nl, nr);
+      if (!(isKnown ? mn >= 1 && mx >= 2 : mn >= minSide && mx >= 7)) continue;
+      const lx = Math.max(...L.map(e => e.x1)), rx = Math.min(...R.map(e => e.x0));
+      const wide = Math.max(...L.map(e => e.x1)) - Math.min(...L.map(e => e.x0)) > 4 * B && Math.max(...R.map(e => e.x1)) - Math.min(...R.map(e => e.x0)) > 4 * B;
+      if (!wide) continue;
+      const h = Math.max(...inn.map(e => e.bottom)) - Math.min(...inn.map(e => e.top));
+      const score = h + 0.5 * (rx - lx) + 4 * B * Math.min(mn, 5);
+      if (!best || score > best.score) best = { score, x: (lx + rx) / 2, y0, y1, rows: mn };
+    }
+  }
+  return best;
+}
+function segment(els, B, known, found, depth = 0) {
+  if (!els.length) return [];
+  const s = depth < 12 && els.length > 3 ? bestStrip(els, B, known) : null;
+  if (!s) return [els];
+  if (found && s.rows >= 8) found.push(s.x);
+  const mid = e => (e.top + e.bottom) / 2, out = [];
+  const go = f => out.push(...segment(els.filter(f), B, known, found, depth + 1));
+  go(e => mid(e) <= s.y0);
+  go(e => mid(e) > s.y0 && mid(e) < s.y1 && e.x1 <= s.x + 0.01);
+  go(e => mid(e) > s.y0 && mid(e) < s.y1 && e.x1 > s.x + 0.01);
+  go(e => mid(e) >= s.y1);
+  return out;
+}
+function leafLines(items) {
+  // full-size words make the rows; raised or lowered small characters are then attached to the word they touch
+  const tot = new Map(); for (const it of items) { const k = Math.round(it.size * 2) / 2; tot.set(k, (tot.get(k) || 0) + it.s.length); }
+  const small = [], big = [];
+  for (const it of items) {
+    const host = it.s.trim().length <= 14 && items.some(o => o !== it && it.size < 0.8 * o.size && o.base - it.base > -0.3 * o.size && o.base - it.base < 0.62 * o.size
+      && it.x0 - o.x1 < 0.5 * o.size && o.x0 - it.x1 < 0.5 * o.size);
+    (host ? small : big).push(it);
+  }
+  const rows = clusterRows(big);
+  small.sort((a, b) => b.size - a.size || a.x0 - b.x0);
+  for (const it of small) {
+    let br = null, bd = 1e9;
+    for (const r of rows) for (const o of r.items) {
+      if (o.size * 0.8 <= it.size && !(o.lv && Math.abs(o.size - it.size) < 0.4)) continue;
+      const dx = Math.max(it.x0 - o.x1, o.x0 - it.x1, 0), dy = o.base - it.base, k = o.lv ? 1.5 : 1;
+      if (dy < -0.4 * o.size * k || dy > 0.65 * o.size * k || dx > 1.2 * o.size) continue;
+      const d = dx + Math.abs(dy - 0.1 * o.size); if (d < bd) { bd = d; br = r; }
+    }
+    if (br) { it.lv = true; br.items.push(it); } else rows.push({ items: [it], anchor: it.base, maxSize: it.size });
+  }
+  // leftovers: a few small marks inside the reach of a full line
+  const S = Math.max(...rows.map(r => r.maxSize));
+  for (const r of rows.filter(r => r.maxSize < 0.8 * S && r.items.reduce((n, i) => n + i.s.length, 0) <= 8).concat(rows.filter(r => r.maxSize >= 0.8 * S && r.items.reduce((n, i) => n + i.s.length, 0) <= 6 && rows.some(o => o !== r && o.items.length > r.items.length && Math.abs(o.anchor - r.anchor) < 0.55 * S)))) {
+    const h = rows.filter(o => o !== r && o.maxSize >= 0.8 * S && Math.min(...o.items.map(i => i.x0)) < r.items[0].x0 && Math.max(...o.items.map(i => i.x1)) > r.items[0].x0 - S)
+      .map(o => [Math.min(...o.items.filter(i => i.size >= 0.8 * S || i.obj).map(i => Math.max(0, r.anchor - 0.3 * S - i.bottom, i.top - r.anchor))), o]).sort((a, b) => a[0] - b[0])[0];
+    if (h && h[0] < 0.55 * S) { h[1].items.push(...r.items); r.items = []; }
+  }
+  for (let i = rows.length; i--;) if (!rows[i].items.length) rows.splice(i, 1);
+  return rows.map(r => {
+    r.items.sort((a, b) => a.x0 - b.x0);
+    const l = { items: r.items, x0: Math.min(...r.items.map(i => i.x0)), x1: Math.max(...r.items.map(i => i.x1)), size: r.maxSize };
+    finishLine(l); return l;
+  }).filter(l => l.text).sort((a, b) => a.base - b.base || a.x0 - b.x0);
+}
+function makeLeaf(els, p, B) {
+  const items = els.filter(e => !e.reg), regs = els.filter(e => e.reg).map(e => e.reg);
+  const lines = leafLines(items);
+  const wide = lines.filter(l => l.chars > 12);
+  const use = wide.length >= 3 ? wide : lines;
+  const x0 = use.length ? pct(use.map(l => l.x0), 0.15) : 0, x1 = use.length ? pct(use.map(l => l.x1), 0.88) : 0;
+  return { lines, regs, x0, x1, p };
+}
+
+/* ---------- figures, tables, boxed panels ---------- */
+const CAP_RX = /^\s*(Supplementary\s+|Extended\s+Data\s+)?(Fig\.?|FIG\.?|Figure|FIGURE|Table|TABLE|Tab\.)\s*S?\d+(?:\.\d+)*[a-z]?\s*([.:|\u2014\u2013-](?!\d)|$)/;
+const CAP_RX_LOOSE = /^\s*(Supplementary\s+|Extended\s+Data\s+)?(Fig\.?|FIG\.?|Figure|FIGURE|Table|TABLE)\s*S?\d+(?:\.\d+)*[a-z]?\b/;
+function markCaps(lines, B) {
+  for (const l of lines) l.cap = (CAP_RX.test(l.text) && l.chars > 6) || (CAP_RX_LOOSE.test(l.text) && (l.items[0].b || l.size < 0.95 * B)) ? (/^\s*(Supplementary\s+|Extended\s+Data\s+)?tab/i.test(l.text) ? "table" : "figure") : "";
+}
+const within = (e, r, m = 2) => { const cx = (e.x0 + e.x1) / 2, cy = (e.top + e.bottom) / 2; return cx > r.x0 - m && cx < r.x1 + m && cy > r.y0 - m && cy < r.y1 + m; };
+const grow = (r, e) => { r.x0 = Math.min(r.x0, e.x0); r.x1 = Math.max(r.x1, e.x1); r.y0 = Math.min(r.y0, e.y0 ?? e.top); r.y1 = Math.max(r.y1, e.y1 ?? e.bottom); };
+function findRegions(p, B, known, margins = []) {
+  const regs = [], panels = [], g = 0.8 * B;
+  p.boxes = p.boxes.filter(b => !b.used);
+  for (const q of p.ruled) { q.items = p.items.filter(e => within(e, q)); if (q.items.length) panels.push(q); }
+  const rules = p.boxes.filter(b => b.k !== "i" && b.y1 - b.y0 < 2.5 && b.x1 - b.x0 >= 6 * B);
+  // 1. cluster everything drawn on the page
+  let cl = p.boxes.filter(b => (b.x1 - b.x0 >= 0.5 || b.y1 - b.y0 >= 0.5) && !(b.k !== "i" && b.y1 - b.y0 < 2.5 && b.x1 - b.x0 < 6 * B && b.x1 - b.x0 > 2))
+    .map(b => ({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, n: 1, img: b.k === "i", big: b }));
+  for (let changed = true; changed;) {
+    changed = false; const out = [];
+    for (const c of cl) {
+      const h = out.find(a => a.x0 <= c.x1 + g && a.x1 >= c.x0 - g && a.y0 <= c.y1 + g && a.y1 >= c.y0 - g);
+      if (h) { grow(h, c); h.n += c.n; h.img ||= c.img; const ar = b => (b.x1 - b.x0) * (b.y1 - b.y0); if (ar(c.big) > ar(h.big)) h.big = c.big; changed = true; } else out.push(c);
+    }
+    cl = out;
+  }
+  const rough = leafLinesByGap(p.items); markCaps(rough, B);
+  for (const c of cl) {
+    const w = c.x1 - c.x0, h = c.y1 - c.y0;
+    if (h < 2.5 * B || w < 3 * B) continue;
+    const inside = p.items.filter(e => within(e, c));
+    const caps = rough.filter(l => l.cap && within(l, c));
+    if (inside.length) {
+      if (p.ruled.some(q => c.y0 > q.y0 - 2 && c.y1 < q.y1 + 2) && !c.img && c.n < 3) continue;
+      const ls = segment(inside, B, known).flatMap(leafLines), tot = ls.reduce((s, l) => s + l.chars, 0);
+      const wordy = ls.filter(l => l.chars >= 28 && l.text.replace(/[^A-Za-z]/g, "").length > 0.7 * l.chars).reduce((s, l) => s + l.chars, 0);
+      if (!caps.length && !c.img && c.n < 15 && ls.filter(l => l.chars >= 28).length >= 4 && wordy > 0.6 * tot) { panels.push({ ...c, items: inside }); continue; }
+      if (wordy > 0.6 * tot && ls.length > 12 && !c.img && c.n < 15) continue; // a frame round ordinary text
+    }
+    const framed = (c.big.x1 - c.big.x0) > 0.92 * w && (c.big.y1 - c.big.y0) > 0.92 * h;
+    regs.push({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, kind: caps[0]?.cap || "figure", framed });
+  }
+  // a picture in the margin column often has blank padding that runs over the main text: trim it
+  for (const m of margins) for (const r of regs) if (m.side < 0 ? (r.x0 + r.x1) / 2 < m.x && r.x1 > m.x && r.x1 < m.x + 8 * B : (r.x0 + r.x1) / 2 > m.x && r.x0 < m.x && r.x0 > m.x - 8 * B) { if (m.side < 0) r.x1 = m.x; else r.x0 = m.x; r.inMargin = true; }
+  for (const r of regs) if (!r.inMargin && margins.length) { // and one in the main column may run over the notes
+    const m = margins.find(m => m.side < 0 ? r.x0 < m.x && r.x0 > m.x - 8 * B && r.x1 > m.x + 8 * B : r.x1 > m.x && r.x1 < m.x + 8 * B && r.x0 < m.x - 8 * B);
+    if (m && rough.some(l => within(l, { x0: m.side < 0 ? 0 : m.x, x1: m.side < 0 ? m.x : p.W, y0: r.y0, y1: r.y1 }, 0) && l.chars > 6)) { if (m.side < 0) r.x0 = m.x; else r.x1 = m.x; }
+  }
+  // axis labels and legends just outside an unframed drawing
+  for (const r of regs) if (!r.framed) for (let k = 0; k < 3; k++) for (const l of rough) {
+    if (l.cap || l.chars > 42 || l.size > 1.1 * B || (l.bold > 0.8 && l.size >= B)) continue;
+    const m = 0.9 * B, vIn = l.top > r.y0 - 2 && l.bottom < r.y1 + 2, hIn = l.x0 > r.x0 - m && l.x1 < r.x1 + m;
+    if ((vIn && l.x1 > r.x0 - m && l.x0 < r.x1 + m && l.chars < 25) || (hIn && l.bottom > r.y0 - m && l.top < r.y1 + m)) grow(r, l);
+  }
+  // panels of one figure
+  const ov = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0);
+  const ownCap = r => rough.some(l => l.cap && l.x0 >= r.x0 - 2 * B && l.x0 < r.x1 && ((l.top >= r.y1 - 2 && l.top - r.y1 < 4 * B) || (l.bottom <= r.y0 + 2 && r.y0 - l.bottom < 4 * B) || within(l, r)));
+  for (let changed = true; changed;) {
+    changed = false;
+    outer: for (let i = 0; i < regs.length; i++) for (let j = i + 1; j < regs.length; j++) {
+      const a = regs[i], c = regs[j], vy = ov(a.y0, a.y1, c.y0, c.y1), vx = ov(a.x0, a.x1, c.x0, c.x1);
+      const both = ownCap(a) && ownCap(c);
+      const side = vy > 0.5 * Math.min(a.y1 - a.y0, c.y1 - c.y0) && -vx < 3 * B && !both;
+      const stack = vx > 0.5 * Math.min(a.x1 - a.x0, c.x1 - c.x0) && -vy < 2 * B && !both && !(a.framed && c.framed);
+      if (side || stack || (vx > 1 && vy > 1)) { grow(a, c); a.framed &&= c.framed; regs.splice(j, 1); changed = true; break outer; }
+    }
+  }
+  // 2. captions with no drawing: ruled tables and plain text tables
+  for (const c of rough.filter(l => l.cap)) {
+    const hasReg = regs.some(r => within(c, r) || (ov(r.x0, r.x1, c.x0, c.x1) > 0 && Math.min(Math.abs(r.y0 - c.bottom), Math.abs(c.top - r.y1)) < 5 * B));
+    if (hasReg || panels.some(q => within(c, q))) continue;
+    // the column the caption sits in
+    const ks = known.filter(k => !rough.some(l => Math.abs(l.base - c.base) < 2 && l.x0 < k - 3 && l.x1 > k + 3));
+    const tx0 = Math.min(...p.items.map(i => i.x0)), tx1 = Math.max(...p.items.map(i => i.x1));
+    let lo = Math.max(tx0, ...ks.filter(k => k < c.x0 + 2)), hi = Math.min(tx1, ...ks.filter(k => k > c.x1 - 2));
+    const near = rules.filter(b => b.x1 > c.x0 && b.x0 < c.x1 && Math.min(Math.abs(b.y0 - c.bottom), Math.abs(c.top - b.y1)) < 5 * B);
+    for (const b of near) { lo = Math.min(lo, b.x0 - 1); hi = Math.max(hi, b.x1 + 1); }
+    const col = clusterRows(p.items.filter(e => e.x0 >= lo - 1 && e.x1 <= hi + 1)).map(r => {
+      const top = Math.min(...r.items.map(i => i.top)), bottom = Math.max(...r.items.map(i => i.bottom)); r.items.sort((a, b) => a.x0 - b.x0);
+      let gaps = 0; for (let i = 1; i < r.items.length; i++) if (r.items[i].x0 - r.items[i - 1].x1 > 1.6 * B) gaps++;
+      const x0 = r.items[0].x0, x1 = Math.max(...r.items.map(i => i.x1));
+      return { top, bottom, x0, x1, para: !gaps && x1 - x0 > 0.8 * (hi - lo) && r.items.map(i => i.s).join("").length > 30, gaps, size: r.maxSize };
+    });
+    const scan = dir => {
+      const got = []; let edge = dir > 0 ? c.bottom : c.top, capBit = dir > 0;
+      const rs = col.filter(r => dir > 0 ? r.top > c.bottom - 2 : r.bottom < c.top + 2); if (dir < 0) rs.reverse();
+      for (let i = 0; i < rs.length; i++) {
+        const r = rs[i], gap = dir > 0 ? r.top - edge : edge - r.bottom;
+        if (capBit && !r.gaps && gap < 0.6 * c.size && Math.abs(r.size - c.size) < 0.6 && !rules.some(b => b.y0 > edge - 2 && b.y1 < r.top + 2 && b.x1 > lo && b.x0 < hi)) { edge = r.bottom; continue; }
+        capBit = false;
+        if ((gap > 3 * B && got.length) || gap > 6 * B) break;
+        if (r.para && (!rs[i + 1] || rs[i + 1].para)) break;
+        if (r.size > 1.15 * B) break;
+        got.push(r); edge = dir > 0 ? r.bottom : r.top;
+      }
+      const lastRule = rules.filter(b => b.x1 > lo && b.x0 < hi && (dir > 0 ? b.y0 > c.bottom - 2 && b.y0 < edge + 2 * B : b.y1 < c.top + 2 && b.y1 > edge - 2 * B));
+      if (dir > 0 && lastRule.length >= 2) { const y = Math.max(...lastRule.map(b => b.y1)); return { rows: got.filter(r => r.top < y), rules: lastRule }; }
+      return { rows: got, rules: lastRule };
+    };
+    let s = scan(c.cap === "table" ? 1 : -1);
+    if (!s.rows.some(r => r.gaps) || s.rows.length < 2) { const t = scan(c.cap === "table" ? -1 : 1); if (t.rows.some(r => r.gaps) && t.rows.length >= 2) s = t; }
+    if (s.rows.length < 2 || !s.rows.some(r => r.gaps)) continue;
+    const r = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, kind: c.cap }; for (const o of [...s.rows, ...s.rules]) grow(r, o);
+    regs.push(r);
+  }
+  // 3. captions come out of the picture; stray logos are dropped
+  const keep = [];
+  for (const r of regs) {
+    r.x0 = Math.max(0, r.x0 - 3); r.y0 = Math.max(0, r.y0 - 3); r.x1 = Math.min(p.W, r.x1 + 3); r.y1 = Math.min(p.H, r.y1 + 3);
+    if (!ownCap(r) && (r.x1 - r.x0) * (r.y1 - r.y0) < 0.02 * p.W * p.H) { r.logo = true; keep.push(r); continue; }
+    const ins = rough.filter(l => within(l, r));
+    for (const c of ins.filter(l => l.cap)) {
+      if (c.top > (r.y0 + r.y1) / 2) { r.y1 = c.top - 1; r.cut = true; }
+      else { let e = c.bottom; for (const l of ins.filter(l => l.top > c.top + 2).sort((a, b) => a.top - b.top)) { if (l.top - e < 0.5 * c.size && !rules.some(b => b.y0 > e - 3 && b.y1 < l.top + 4 && b.x1 > c.x0 && b.x0 < c.x1) && !rough.some(o => o !== l && Math.abs(o.base - l.base) < 2 && within(o, r)) && Math.abs(l.size - c.size) < 0.4 && l.bold > 0.5 === c.bold > 0.5) e = l.bottom; else break; } r.y0 = e > c.bottom ? e + 1 : Math.max(c.base + 0.5, Math.min(e + 1, ...p.items.filter(i => i.base > c.base + 0.4 * B && within(i, r)).map(i => i.top - 1.2))); }
+    }
+    // a caption just outside but overlapping the padding
+    for (const c of rough.filter(l => l.cap && ov(r.x0, r.x1, l.x0, l.x1) > 0)) { if (c.top < r.y1 && c.top > r.y1 - 6) r.y1 = c.top; if (c.bottom > r.y0 - 1 && c.bottom < r.y0 + 6) r.y0 = Math.max(c.base + 0.5, Math.min(c.bottom, ...p.items.filter(i => i.base > c.base + 0.4 * B && within(i, r)).map(i => i.top - 1.2))); }
+    keep.push(r);
+  }
+  for (const r of keep) p.items = p.items.filter(e => !within(e, r, 0));
+  for (const q of panels) p.items = p.items.filter(e => !q.items.includes(e));
+  p.regions = keep.filter(r => !r.logo); p.panels = panels;
+}
+function leafLinesByGap(items) {
+  const out = [];
+  for (const r of clusterRows([...items])) {
+    r.items.sort((a, b) => a.x0 - b.x0); let s = null;
+    for (const it of r.items) { if (s && it.x0 - s.x1 < 1.1 * Math.max(s.size, it.size)) { s.items.push(it); s.x1 = Math.max(s.x1, it.x1); } else { s = { items: [it], x0: it.x0, x1: it.x1, size: it.size }; out.push(s); } }
+  }
+  for (const l of out) finishLine(l);
+  return out;
+}
+// display equations inside one column: short, indented or set apart, with no ordinary words
+const FN = /^(pr|exp|log|logit|var|cov|min|max|arg|inf|sup|lim|expit|for|all|and|or|if|with|where|when|any|each|odds|ln|sin|cos|det|dim)$/i;
+function leafEquations(f, p, B, LS) {
+  const words = l => l.items.filter(i => !i.m && !i.obj).map(i => i.s).join(" ").replace(/\((i|v|x)+\)/g, "").match(/[A-Za-z]{3,}/g)?.filter(w => !FN.test(w)).length || 0;
+  const L = f.lines;
+  L.forEach((l, k) => {
+    const mathy = l.items.some(i => i.m) && (/[=<>\u2264\u2265\u2260\u223c\u2261\u2211\u222b\u220f\u22a5|+]/.test(l.text) || l.items.some(i => i.obj));
+    if (!mathy || l.cap || words(l) > 2) return;
+    const w = words(l), up = k ? l.top - L[k - 1].bottom : 1e9, dn = k + 1 < L.length ? L[k + 1].top - l.bottom : 1e9, lead = LS - 1.03 * B;
+    const apart = up > lead + 0.2 * B && dn > lead + 0.2 * B, ind = l.x0 > f.x0 + 1.6 * B && l.x1 < f.x1 + 2;
+    const prevEq = k && L[k - 1].eq && l.x0 > f.x0 + 1.2 * B;
+    const centred = l.x0 > f.x0 + 4 * B && Math.abs((l.x0 + l.x1) / 2 - (f.x0 + f.x1) / 2) < 4 * B && l.text.length > 4 && /=|\u2211|\u222b/.test(l.text);
+    if (centred) l.eq = true; else if (w ? ind && apart && l.x0 > f.x0 + 2.4 * B : apart || prevEq || (ind && (up > lead + 0.2 * B || dn > lead + 0.2 * B))) l.eq = true;
+  });
+  const out = []; let prev = null;
+  for (const l of L) {
+    if (!l.eq) { // stray limits or pieces touching an equation belong to it
+      if (prev && l.chars <= 12 && (l.top < prev.y1 + 1 && l.size < 0.9 * B || l.top < prev.y1 + 0.9 * B && l.x0 > f.x0 + 4 * B && !/[A-Za-z]{2}/.test(l.text))) { grow(prev, l); l.eq = true; }
+      else prev = null;
+      continue;
+    }
+    if (prev && l.top - prev.y1 < 0.9 * B) grow(prev, l); else out.push(prev = { x0: l.x0, x1: l.x1, y0: l.top, y1: l.bottom, kind: "equation" });
+  }
+  for (const e of out) {
+    for (const l of L) if (!l.eq && !l.cap && l.chars <= 14 && (Math.min(l.bottom, e.y1) - Math.max(l.top, e.y0) > 0.4 * (l.bottom - l.top) || (l.size < 0.85 * B && l.chars <= 6 && l.bottom > e.y0 - 3 && l.top < e.y1 + 3 && l.x0 > e.x0 - 5 && l.x1 < e.x1 + 2.5 * B))) { grow(e, l); l.eq = true; }
+    e.x0 -= 3; e.x1 += 3; e.y0 -= 3; e.y1 += 3; p.regions.push(e); f.regs.push(e);
+  }
+  f.lines = L.filter(l => !l.eq);
+}
+
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+let regions = [], cropQ = Promise.resolve(), watcher = null;
+function watchCrops(art) {
+  watcher?.disconnect();
+  const mine = regions;
+  watcher = new IntersectionObserver(es => {
+    for (const p of new Set(es.filter(e => e.isIntersecting).map(e => mine[e.target.dataset.r].p))) {
+      if (p.cropping) continue; p.cropping = true;
+      cropQ = cropQ.then(async () => {
+        if (mine !== regions) return;
+        await cropRegions(p);
+        for (const r of p.regions) document.querySelectorAll(`img[data-r="${r.id}"]`).forEach(i => { i.src = r.url; watcher.unobserve(i); });
+      }).catch(e => { console.error(e); p.cropping = false; });
+    }
+  }, { rootMargin: "1500px 0px" });
+  art.querySelectorAll("img[data-r]").forEach(i => watcher.observe(i));
+}
+async function cropRegions(p) {
+  p.page ||= await p.get();
+  const maxW = 2600;
+  const scale = Math.min(3, maxW / p.W);
+  const vp = p.page.getViewport({ scale });
+  const cv = document.createElement("canvas");
+  cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+  const ctx = cv.getContext("2d", { alpha: false });
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  await p.page.render({ canvasContext: ctx, viewport: vp }).promise;
+  for (const r of p.regions) {
+    const sx = Math.floor(r.x0 * scale), sy = Math.floor(r.y0 * scale), sw = Math.ceil((r.x1 - r.x0) * scale), sh = Math.ceil((r.y1 - r.y0) * scale);
+    const c2 = document.createElement("canvas"); c2.width = sw; c2.height = sh;
+    c2.getContext("2d").drawImage(cv, sx, sy, sw, sh, 0, 0, sw, sh);
+    const blob = await new Promise(res => c2.toBlob(res, r.kind === "figure" && sw * sh > 1.5e6 ? "image/jpeg" : "image/png", 0.9));
+    r.url = URL.createObjectURL(blob); urls.push(r.url); r.w = sw; r.h = sh; r.scale = scale;
+    c2.width = c2.height = 0;
+  }
+  cv.width = cv.height = 0;
+  p.page.cleanup();
+}
+
+/* ---------- blocks ---------- */
+let vocab = new Set(), prefixes = new Set();
+const LEGAL = /^\W*(copyright\b|©|\(c\) ?20|this is an? (gold )?open.access|this article is (available|licensed|distributed)|published by elsevier|all rights reserved|downloaded (from|for))/i;
+function buildBlocks(flow, B, LS, pages, inPanel) {
+  const blocks = []; let cur = null, pending = [], inRefs = false, titleDone = !!inPanel, capCur = null;
+  const first = flow.find(e => e.kind === "line" && e.l.chars > 8)?.p.n;
+  const top = inPanel ? [] : flow.filter(e => e.kind === "line" && e.p.n === first && e.l.top < e.p.H * 0.5 && e.l.chars > 8);
+  const maxSize1 = Math.max(0, ...top.map(e => e.l.size));
+  const close = () => { if (cur) { blocks.push(cur); cur = null; } if (pending.length) { blocks.push(...pending); pending = []; } };
+  const isShort = e => e.l.x1 < e.f.x1 - 1.6 * e.l.size;
+  const level = (e, free) => {
+    const l = e.l, t = l.text;
+    if (t.length > 160 || !/[a-z]{2}/i.test(t)) return 0;
+    if (!titleDone && e.p.n === first && maxSize1 > 1.3 * B && l.size >= maxSize1 - 0.5) return 1;
+    if (pages.length > 60 && l.size >= 1.12 * B) return /^\d+\.\d/.test(t) ? 3 : l.size >= 1.4 * B || /^(chapter|part|appendix|references|index)\b/i.test(t) ? 2 : 3;
+    if (l.size >= 1.12 * B) return l.size >= 1.25 * B || l.bold < 0.5 ? 2 : 3;
+    if (!free) return 0;
+    const short = isShort(e) || t.length < 50;
+    if (l.bold >= 0.85 && short && t.length < 110 && !/[,;]$/.test(t)) return /^(\d+|[IVX]+)\.?\s/.test(t) || STD.test(t) ? 2 : 3;
+    if (/^[A-Z][A-Z0-9 ,&:'\-]{3,60}$/.test(t) && /[A-Z]{3}/.test(t) && short && l.size >= 0.95 * B) return 2;
+    if (!inRefs && /^(\d{1,2}(\.\d{1,2}){0,2}|[IVX]{1,4})\.?\s+[A-Z][^.]{2,70}$/.test(t) && short && l.size >= 0.97 * B && !/\d\s*$/.test(t)) return /^\d+\.\d+/.test(t) ? 3 : 2;
+    return 0;
+  };
+  const flushCap = () => { if (!capCur) return; if (cur && cur.type !== "h" && !cur.ended) pending.push(capCur); else { close(); blocks.push(capCur); } capCur = null; };
+  const floatIn = b => { flushCap(); if (cur && cur.type !== "h" && !cur.ended) pending.push(b); else { close(); blocks.push(b); } };
+  // reference lists: does the number or first author hang to the left?
+  const refInfo = new Map();
+  const refStart = e => {
+    if (!refInfo.has(e.f)) {
+      const from = e.l.top, ls = e.f.lines.filter(l => l.top >= from - 1), x = Math.min(...ls.map(l => l.x0));
+      const hang = ls.filter(l => l.x0 > x + 0.6 * l.size).length; refInfo.set(e.f, { x, hang: hang >= 0.25 * ls.length });
+    }
+    const i = refInfo.get(e.f), num = /^\s*(\[\d+\]|\d{1,3}\.?\s+(?=[^\d\s:;(]))/.test(e.l.text);
+    if (e.f.lines.some(l => /^\s*\[\d+\]/.test(l.text))) return /^\s*\[\d+\]/.test(e.l.text);
+    return i.hang ? e.l.x0 < i.x + 0.6 * e.l.size : num;
+  };
+  for (const e of flow) {
+    if (e.kind === "page") { if (cur || pending.length || capCur) pending.push({ type: "page", n: e.n }); else blocks.push({ type: "page", n: e.n }); continue; }
+    if (e.kind === "img") { const b = { type: "img", r: e.r, page: e.p.n }; if (e.r.kind === "equation") { flushCap(); if (cur) blocks.push(cur); cur = null; blocks.push(b); } else floatIn(b); continue; }
+    if (e.kind === "note") {
+      const { lines, reg, cap } = e.n, f = { x0: Math.min(...lines.map(l => l.x0)), x1: Math.max(...lines.map(l => l.x1)), lines };
+      const bs = []; if (lines.length) { const b = { runs: [], size: lines[0].size }; lines.forEach(l => appendLine(b, l)); bs.push({ ...b, type: cap ? "cap" : "p" }); }
+      if (reg) floatIn({ type: "img", r: reg, page: e.p.n });
+      if (bs.length) floatIn(cap ? bs[0] : { type: "note", blocks: bs });
+      continue;
+    }
+    if (e.kind === "panel") {
+      const bs = buildBlocks(e.q.flow, B, LS, pages, true), f = bs.find(b => b.type !== "page");
+      if (e.q.ruled && f?.type === "p" && plain(f).length < 90) { f.type = "h"; f.level = 3; }
+      floatIn({ type: "panel", blocks: bs }); continue;
+    }
+    const l = e.l, t = l.text;
+    if (!cur && pending.length) close();
+    if (l.cap) { flushCap(); capCur = { type: "cap", runs: [], last: null, lastE: e, size: l.size }; appendLine(capCur, l); continue; }
+    if (capCur && l.capCont && e.p === capCur.lastE.p) { if (capCur.lastE.l.bold > 0.9 && l.bold < 0.5) capCur.runs.push({ br: true, t: "" }); appendLine(capCur, l); capCur.lastE = e; continue; }
+    flushCap();
+    const pl = cur?.last, pe = cur?.lastE, same = pe && pe.f === e.f && l.top > pl.top;
+    if (cur?.type === "h" && pe.p === e.p && /^(Chapter|Part|Appendix)\s+\w+$/i.test(plain(cur)) && l.size >= 1.1 * B && l.top - pl.bottom < 6 * B) { cur.runs.push({ t: ":" }); appendLine(cur, l); cur.lastE = e; continue; }
+    if (cur?.type === "h" && same && l.top - pl.bottom < 0.9 * l.size && Math.abs(l.size - pl.size) < 0.6 && Math.abs(l.bold - pl.bold) < 0.5) { appendLine(cur, l); cur.lastE = e; continue; }
+    const gapBig = same && l.base - pl.base > 1.15 * Math.max(LS * l.size / B, 1.1 * l.size);
+    const hl = level(e, !cur || cur.ended || cur.type === "h" || gapBig || (cur.lastE && isShort(cur.lastE)) || !same);
+    if (hl) {
+      close(); if (hl === 1) titleDone = true;
+      cur = { type: "h", level: hl, runs: [], last: null, lastE: e, ended: true }; appendLine(cur, l);
+      inRefs = /^(\d+\.?\s*)?(references|bibliography|literature cited|works cited|reference list)\b/i.test(t); continue;
+    }
+    let cont = false;
+    if (cur && cur.type !== "h" && Math.abs(l.size - cur.size) < 0.13 * cur.size) {
+      if (inRefs) cont = !refStart(e);
+      else {
+        const ind = l.x0 > e.f.x0 + 0.7 * l.size;
+        if (same) {
+          const gap = l.base - pl.base, maxGap = Math.max(1.5 * l.size, 1.3 * LS * l.size / B);
+          const fw = (l.x1 - l.x0) / Math.max(1, t.length) * ((t.split(" ")[0] || "").length + 1);
+          const brk = e.f.x1 - pl.x1 > fw + 0.6 * l.size && /[.?!:]["\u201d')\]]*\d{0,3}$/.test(pl.text) || pl.x1 < pe.f.x0 + 0.55 * (pe.f.x1 - pe.f.x0);
+          const prevInd = pl.x0 > pe.f.x0 + 0.7 * l.size && cur.n > 1;
+          const bul = /^\s*([\u2022\u25e6\u25aa\u2013\u2217*]|\(?(\d{1,2}|[a-z]|[ivx]+)[.)])\s/, tall = [l, pl].some(q => q.items.some(i => i.obj || i.tall || i.hats)) && l.top - pl.bottom < 0.45 * l.size || l.top - pl.bottom < 0.25 * l.size;
+          if (/^\s*[\u2022\u25e6\u25aa]/.test(t)) cont = false;
+          else if (bul.test(plain(cur)) && cur.xs[0] > e.f.x0 - 2 && l.x0 > cur.xs[0] + 0.4 * l.size) cont = gap < maxGap || tall;
+          else if (ind && Math.abs(l.x0 - pl.x0) < 1 && pl.x1 > pe.f.x1 - 3 * l.size) cont = gap < maxGap || tall;
+          else cont = (gap < maxGap || tall) && !brk && !(ind && !prevInd);
+        } else cont = !cur.ended && !(ind && l.x0 < e.f.x0 + 3 * l.size);
+      }
+    } else if (cur && inRefs && cur.type === "ref") cont = !refStart(e);
+    if (cont) { appendLine(cur, l); cur.lastE = e; cur.n++; }
+    else { close(); cur = { type: inRefs ? "ref" : "p", runs: [], last: null, lastE: e, size: l.size, n: 1 }; appendLine(cur, l); }
+    cur.ended = !inRefs && isShort(e) && (/[.?!:]["\u201d')\]]*[\d,\u2013]{0,6}$/.test(t) || l.x1 < e.f.x0 + 0.55 * (e.f.x1 - e.f.x0));
+  }
+  flushCap(); close();
+  return blocks.filter(b => !(b.type === "p" && LEGAL.test(plain(b)) && plain(b).length < 500));
+}
+const STD = /^(abstract|summary|introduction|background|methods?|materials and methods|results|findings|discussion|conclusions?|references|acknowledge?ments?|contributors|author contributions|data (sharing|availability).*|declaration.*interests?|funding|competing interests|limitations)$/i;
+const plain = b => (b.runs || []).map(r => r.t).join("").replace(/\s+/g, " ").trim();
+function appendLine(b, l) {
+  const runs = l.runs.map(r => ({ ...r })); if (!runs.length) return;
+  if (b.runs.length && (runs[0].obj || runs[0].hat)) runs.unshift({ t: "", v: "" });
+  if (b.runs.length) {
+    const lr = b.runs[b.runs.length - 1], first = runs[0];
+    lr.t = lr.t.replace(/\s+$/, ""); first.t = first.t.replace(/^\s+/, "");
+    const before = b.runs.slice(-4).map(r => r.t).join(""), m = /([A-Za-z\u00c0-\u024f]+)-$/.exec(before);
+    const w2 = (/^[A-Za-z\u00c0-\u024f]+/.exec(runs.map(r => r.t).join("")) || [""])[0], tok = /\S*$/.exec(before)[0];
+    if (m && w2) {
+      const a = m[1].toLowerCase(), c = w2.toLowerCase(), url = /:\/\/|www\./.test(tok);
+      const real = url || /^[A-Z]/.test(w2) || vocab.has(a + "-" + c) || (!vocab.has(a + c) && ((a.length > 2 && prefixes.has(a)) || (a.length > 3 && c.length > 3 && vocab.has(a) && vocab.has(c))
+        || (/^(non|self|well|per)$/.test(a) && vocab.has(c) && c.length > 5) || (a === "out" && c === "of")
+        || (a.length > 4 && c.length > 6 && vocab.has(a) && !/^(a?tion|ation|atic|ical|ment|ness|able|ibl|ing|ised|ized|isation|ization|ally|ful|less|ship|ist)/.test(c))));
+      if (!real) lr.t = lr.t.slice(0, -1);
+    } else if (/[-\u2013\/]$/.test(before) && !/\s[-\u2013]$/.test(before)) { /* range or address carries straight on */ }
+    else if (/(:\/\/|www\.)\S*[.\/]$/.test(before) && /^[a-z0-9]/.test(first.t)) { /* web address split over lines */ }
+    else if (!lr.br) first.t = " " + first.t;
+  }
+  b.runs.push(...runs); b.last = l; (b.xs ||= []).push(l.x0); if (!b.size) b.size = l.size;
+}
+function runsHtml(runs) {
+  let h = "", cur = null, buf = "";
+  const open = r => (r.b ? "<b>" : "") + (r.i ? "<i>" : "") + (r.v ? r.v.split(" ").map(t => `<${t}>`).join("") : ""), shut = r => (r.v ? r.v.split(" ").reverse().map(t => `</${t}>`).join("") : "") + (r.i ? "</i>" : "") + (r.b ? "</b>" : "");
+  const put = () => { if (cur) h += open(cur) + esc(buf) + shut(cur); cur = null; buf = ""; };
+  for (const r of runs) {
+    if (r.br) { put(); h += "<br>"; continue; }
+    if (r.obj) { const o = r.obj, e = v => (v / o.em).toFixed(3) + "em"; put(); h += `<img class="im" src="${BLANK}" data-r="${o.id}" alt="formula" style="width:${e(o.x1 - o.x0)};aspect-ratio:${(o.x1 - o.x0).toFixed(2)}/${(o.y1 - o.y0).toFixed(2)};vertical-align:${e(o.base - o.y1 - 0.15 * o.em)}">`; continue; }
+    if (r.hat) { put(); h += open(r) + `<span class="wh" data-h="${r.hat}">${esc(r.t)}</span>` + shut(r); continue; }
+    if (cur && cur.b === r.b && cur.i === r.i && cur.v === r.v) { buf += r.t; continue; }
+    put(); cur = r; buf = r.t;
+  }
+  put();
+  // keep a minus sign with its number, and names such as COVID-19 in one piece
+  return h.replace(/\s{2,}/g, " ").trim().split(/(<[^>]*>)/).map((x, i) => i % 2 ? x : x.replace(/(^|[\s(\[])([\u2013\u2212-]\d[\d.\u00b7]*)/g, '$1<span class="nb">$2</span>').replace(/\b[A-Z]{3,}-\d{1,3}\b/g, '<span class="nb">$&</span>')).join("");
+}
+
+/* ---------- render ---------- */
+function render(res, name, N) {
+  const art = $("art"); let toc = "", hid = 0, title = "", seenBody = false;
+  if (res.scanned) {
+    art.innerHTML = `<div class="meta">This PDF has no text layer (it looks like a scan), so the pages are shown as images.</div>`;
+    renderScanned(res.pages); $("htitle").textContent = name; $("tocl").innerHTML = "<p class='note'>No headings found.</p>"; return;
+  }
+  const meta = `<div class="meta">${esc(name)} · ${N} page${N > 1 ? "s" : ""}</div>`, noB = s => s.replace(/<\/?b>/g, "");
+  const draw = (b, box) => {
+    if (b.type === "page") return `<div class="pg" hidden>Page ${b.n}</div>`;
+    if (b.type === "panel") return `<aside class="panel">${b.blocks.map(x => draw(x, true)).join("")}</aside>`;
+    if (b.type === "note") return `<aside class="mnote">${b.blocks.map(x => draw(x, true)).join("")}</aside>`;
+    if (b.type === "img") {
+      const r = b.r, eq = r.kind === "equation";
+      return `<figure class="${eq ? "eq" : ""}"><button class="fb" aria-label="Zoom ${r.kind} from page ${b.page}"><img src="${BLANK}" data-r="${r.id}" alt="${r.kind} from page ${b.page}" style="aspect-ratio:${(r.x1 - r.x0).toFixed(1)}/${(r.y1 - r.y0).toFixed(1)};width:${((r.x1 - r.x0) * (eq ? 1.35 : 1.7)).toFixed(0)}px"></button></figure>`;
+    }
+    const html = runsHtml(b.runs), txt = plain(b);
+    if (!html) return "";
+    if (b.type === "h") {
+      if (b.level === 1) { const first = !title; title ||= txt; return `<h1>${noB(html)}</h1>${first ? meta : ""}`; }
+      if (box) return `<h4>${noB(html)}</h4>`;
+      if (!seenBody && !/^(\d|[IVX]+\.)/.test(txt) && !STD.test(txt) && !/^(key ?words|highlights)/i.test(txt)) return `<p class="au">${noB(html)}</p>`;
+      const id = "s" + (++hid);
+      toc += `<a href="#${id}" data-t="${id}" class="l${b.level}">${esc(txt.slice(0, 90))}</a>`;
+      return `<h${b.level} id="${id}">${noB(html)}</h${b.level}>`;
+    }
+    if (b.type === "cap") return `<p class="cap">${/^\s*<b>/.test(html) ? html : html.replace(/^((?:supplementary |extended data )?(?:fig\.?|figure|table)\s*s?\d+(?:\.\d+)*[a-z]?[.:|]?)/i, "<b>$1</b>")}</p>`;
+    if (b.type === "ref") return `<p class="ref">${html}</p>`;
+    if (txt.length > 200) seenBody = true;
+    // some journals set the whole abstract in bold: show it as normal text with a bold lead word
+    const nb = b.runs.reduce((n, r) => n + (r.b ? r.t.length : 0), 0), nt = b.runs.reduce((n, r) => n + r.t.length, 0);
+    const lead = /^(Background|Introduction|Objectives?|Aims?|Methods?|Design|Setting|Findings|Results|Interpretation|Conclusions?|Funding)\b(?=:?\.?\s+[A-Z\d])/;
+    if (nt > 40 && nb > 0.9 * nt) return `<p>${noB(html).replace(lead, "<b>$&</b>")}</p>`;
+    return `<p>${html}</p>`;
+  };
+  let h = res.flow.map(b => draw(b)).join("");
+  if (!title) h = meta + h;
+  if (res.side.length) h += `<details class="side"><summary>Margin notes</summary>${res.side.map(b => draw(b, true)).join("")}</details>`;
+  art.innerHTML = h; watchCrops(art);
+  $("htitle").textContent = title || name.replace(/\.pdf$/i, "");
+  $("tocl").innerHTML = toc || "<p class='note'>No headings found in this paper.</p>";
+}
+async function renderScanned(pages) {
+  const art = $("art");
+  for (const p of pages) {
+    p.regions = [{ x0: 0, y0: 0, x1: p.W, y1: p.H, kind: "page" }];
+    await cropRegions(p);
+    const r = p.regions[0];
+    art.insertAdjacentHTML("beforeend", `<figure><button class="fb" aria-label="Zoom page ${p.n}"><img src="${r.url}" alt="Page ${p.n}"></button></figure>`);
+  }
+}
+}
+</script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
+</body>
+</html>
